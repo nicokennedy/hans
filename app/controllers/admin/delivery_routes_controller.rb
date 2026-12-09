@@ -114,6 +114,9 @@ class Admin::DeliveryRoutesController < ApplicationController
   def load_route_details
     @stops = @route.active_stops.includes(:delivery_recorded_by, order: :customer).to_a
     @removed = @route.removed_stops.includes(:removed_by, order: :customer).to_a
+    reassigned_ids = @removed.select { |stop| stop.removal_kind == "reassign" }.map(&:order_id)
+    @reassigned_now_in = DeliveryStop.active.where(order_id: reassigned_ids).includes(delivery_route: :driver)
+                                     .to_h { |stop| [stop.order_id, stop.delivery_route] }
     @unassigned = @route.unassigned_orders.to_a
     @events = @route.events.includes(:user).reverse
   end

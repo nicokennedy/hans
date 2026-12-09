@@ -84,13 +84,18 @@ module DeliveryRoutes
         next ["Desagrupá los pedidos antes de cambiar su asignación."] if stop.grouped?
         next ["#{stop.display_name} ya está registrada como #{stop.delivery_status_label.downcase}: no se puede quitar."] if stop.completed?
         next ["Para pasar el pedido a otro repartidor usá \"Pasar a otro repartidor\"."] if removal_kind.to_s == "transferred"
+        if stop.manual? && DeliveryStop::ORDER_ONLY_REMOVAL_KINDS.include?(removal_kind.to_s)
+          next ["Ese motivo es solo para pedidos. Para una parada manual elegí otro."]
+        end
         stop.assign_attributes(removed_at: Time.current, removed_by: @user, removal_kind: removal_kind.to_s, removal_reason: reason.to_s.strip.presence)
         next stop.errors.full_messages unless stop.valid?
 
         stop.save!
         renumber(@route.active_stops.to_a)
+        summary = "Quitó #{stop.display_name}#{" (#{stop.order.number})" if stop.order?} del recorrido: #{stop.removal_label.downcase}."
+        summary += " Queda sin asignar para sumarlo a otro reparto del #{fmt(@route.date)}." if stop.removal_kind == "reassign"
         Events.record(@route, @user, "stop_removed", stop: stop, reason: stop.removal_reason, removal_kind: stop.removal_kind,
-                      summary: "Quitó #{stop.display_name} del recorrido: #{stop.removal_label.downcase}.")
+                      summary: summary)
         []
       end
     end

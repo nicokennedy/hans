@@ -105,12 +105,13 @@
                     <details>
                       <summary class="btn btn-sm btn-outline-danger">Quitar</summary>
                       <%= form_with url: remove_admin_delivery_route_stop_path(@route, stop), method: :patch, local: true, class: "mt-2 p-2 border rounded bg-light", style: "min-width: 240px" do %>
-                        <p class="small mb-2"><% if stop.order? %>¿Quién lo entrega? El pedido no se cancela ni se modifica.<% else %>¿Por qué se quita?<% end %></p>
+                        <p class="small mb-2"><% if stop.order? %>¿Por qué se quita? El pedido no se cancela ni se modifica.<% else %>¿Por qué se quita?<% end %></p>
                         <% DeliveryStop::MANUAL_REMOVAL_KINDS.each_with_index do |(value, label), i| %>
-                          <% next if stop.manual? && value == "owners_deliver" %>
+                          <% next if stop.manual? && DeliveryStop::ORDER_ONLY_REMOVAL_KINDS.include?(value) %>
                           <div class="form-check">
                             <%= radio_button_tag :removal_kind, value, (stop.order? ? i.zero? : value == "other"), id: "remove-#{stop.id}-#{value}", class: "form-check-input" %>
                             <label class="form-check-label small" for="remove-<%= stop.id %>-<%= value %>"><%= label %></label>
+                            <% if value == "reassign" %><div class="form-text mt-0">Vuelve a «sin asignar» del <%= l(@route.date, format: "%d/%m") %> para sumarlo a otro reparto.</div><% end %>
                           </div>
                         <% end %>
                         <%= text_field_tag :removal_reason, nil, id: "remove-#{stop.id}-reason", class: "form-control form-control-sm my-2", placeholder: "Motivo (obligatorio si es \"Otro\")", "aria-label": "Motivo" %>
@@ -197,6 +198,10 @@
             <div>
               <strong><%= stop.display_name %></strong><% if stop.order? %> · <%= stop.order.number %><% end %>
               <div class="small text-muted"><%= stop.removal_label %><%= ": #{stop.removal_reason}" if stop.removal_reason.present? %> · <%= stop.removed_by&.display_name %>, <%= l(stop.removed_at, format: "%d/%m %H:%M") %></div>
+              <% if stop.removal_kind == "reassign" %>
+                <% now_in = @reassigned_now_in[stop.order_id] %>
+                <div class="small <%= now_in ? 'text-success' : 'text-warning-emphasis' %>"><%= now_in ? "Ahora en #{now_in.title}" : "Sin asignar: falta sumarlo a un reparto" %></div>
+              <% end %>
             </div>
             <% if @route.editable? && stop.removal_kind != "transferred" %>
               <%= button_to "Volver a agregar", restore_admin_delivery_route_stop_path(@route, stop), method: :patch, class: "btn btn-sm btn-outline-dark" %>

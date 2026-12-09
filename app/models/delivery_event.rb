@@ -9,6 +9,7 @@ class DeliveryEvent < ApplicationRecord
     "stop_moved" => "Cambió el orden",
     "stop_removed" => "Quitó una parada",
     "stop_restored" => "Volvió a agregar una parada",
+    "stop_removal_corrected" => "Corrigió el motivo de una parada quitada",
     "stop_updated" => "Editó una parada",
     "driver_assigned" => "Asignó el repartidor",
     "stop_transferred_out" => "Pasó un pedido a otro repartidor",

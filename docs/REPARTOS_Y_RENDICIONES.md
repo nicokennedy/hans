@@ -61,7 +61,7 @@ preparado para varios repartidores.
 `customer_id` (opcional), `title`, `address`, `notes`; estado logístico `delivery_status`
 (`pending`, `delivered`, `not_delivered`, `done`), `not_delivered_reason`,
 `delivered_at`, `delivered_by_id`; exclusión: `removed_at`, `removed_by_id`,
-`removal_kind` (`owners_deliver`, `rescheduled`, `other`), `removal_reason`.
+`removal_kind` (`owners_deliver`, `rescheduled`, `reassign`, `other`; `transferred` lo pone el sistema), `removal_reason`.
 **Índice único parcial** `order_id WHERE removed_at IS NULL`: un pedido no puede estar en
 dos recorridos a la vez. Quitar una parada **nunca** borra la fila ni toca el pedido.
 
@@ -686,3 +686,15 @@ Decisiones financieras aprobadas (20/11/2026):
 - Al enviar, el recorrido sale del portal y la portada confirma "Listo: enviaste la rendición del Reparto N del dd/mm. Entregá $X a administración." Enviada: el repartidor no cambia nada; administración corrige con motivo hasta el cierre; confirmada: totales congelados, en el historial.
 - Administración: aviso en Repartos y en Rendiciones cuando hay rendiciones anteriores sin enviar; Rendiciones filtra por estado (incluye "Sin enviar (días anteriores)", con totales en vivo), repartidor y rango de fechas.
 - Tests: `test/controllers/reparto/past_settlements_test.rb`.
+
+## Motivo «Va a otro reparto» (09/12/2026)
+
+Caso real: un reparto de 12 pedidos se divide en dos. Al quitar una parada de pedido, administración puede elegir **«Va a otro reparto»** (`removal_kind = "reassign"`).
+
+- El pedido sale del recorrido (la parada queda en "Fuera del recorrido" con quién y cuándo) y **vuelve a "Pedidos del día sin asignar"** de la misma fecha (`DeliveryStop::BACK_TO_UNASSIGNED_KINDS`, usado por `DeliveryRoute.unassigned_orders_for`). Desde ahí se suma a otro reparto existente ("Agregar al recorrido") o a uno nuevo ("+ Crear nuevo reparto"). No hace falta editar el pedido ni cambiar su fecha.
+- Los demás motivos ("Lo entregan las dueñas", "Pasa a otro día", "Otro motivo") siguen dejando el pedido **apartado a propósito**, como antes.
+- Solo para paradas de pedidos (no para paradas manuales). Mismas restricciones que cualquier quitar: recorrido en preparación, parada no entregada, parada agrupada → primero "Desagrupar".
+- No toca el pedido, pagos, saldo, stock ni cuenta corriente. Queda en el historial ("Quitó X (N.º) del recorrido: va a otro reparto…"). En "Fuera del recorrido" se ve si ya está en otro reparto o si falta asignarlo.
+- "Volver a agregar" funciona igual; si el pedido ya está en otro reparto, avisa dónde.
+- Pedidos quitados antes con "Otro motivo" que en realidad iban a otro reparto: no se cambian solos. Se corrigen uno por uno, con confirmación, con `bin/rails "delivery_stops:mark_reassign[ID,ID,...]"` (ver `lib/tasks/delivery_stops.rake`): pasa esas paradas a «Va a otro reparto» y deja el cambio en el historial.
+- Tests: `test/services/delivery_routes/reassign_test.rb` y `test/controllers/admin/delivery_routes_reassign_test.rb`.

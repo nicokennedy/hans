@@ -40,8 +40,9 @@ class Admin::DeliveryRouteStopsController < ApplicationController
   end
 
   def remove
-    respond_with editor.remove(@stop, removal_kind: params[:removal_kind], reason: params[:removal_reason]),
-                 "#{@stop.display_name} salió del recorrido. El pedido no se modificó."
+    notice = "#{@stop.display_name} salió del recorrido. El pedido no se modificó."
+    notice += " Quedó en «Pedidos del día sin asignar» para sumarlo a otro reparto." if params[:removal_kind].to_s == "reassign"
+    respond_with editor.remove(@stop, removal_kind: params[:removal_kind], reason: params[:removal_reason]), notice
   end
 
   def restore

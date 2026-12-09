@@ -9,11 +9,17 @@ class DeliveryStop < ApplicationRecord
     "errand" => "Gestión", "other" => "Otra parada"
   }.freeze
   REMOVAL_KINDS = {
-    "owners_deliver" => "Lo entregan las dueñas", "rescheduled" => "Pasa a otro día", "other" => "Otro motivo",
-    "transferred" => "Pasó a otro reparto"
+    "owners_deliver" => "Lo entregan las dueñas", "rescheduled" => "Pasa a otro día", "reassign" => "Va a otro reparto",
+    "other" => "Otro motivo", "transferred" => "Pasó a otro reparto"
   }.freeze
   # Motivos que administración elige al quitar una parada ("transferred" lo pone el sistema).
   MANUAL_REMOVAL_KINDS = REMOVAL_KINDS.except("transferred").freeze
+  # Motivos que solo tienen sentido para una parada de pedido (no para una parada manual).
+  ORDER_ONLY_REMOVAL_KINDS = %w[owners_deliver reassign].freeze
+  # Motivos con los que el pedido vuelve a "sin asignar" de su fecha: se quitó para que lo lleve
+  # otro reparto. El resto ("Lo entregan las dueñas", "Pasa a otro día", "Otro motivo") lo deja
+  # apartado a propósito.
+  BACK_TO_UNASSIGNED_KINDS = %w[transferred reassign].freeze
 
   DELIVERY_STATUSES = %w[pending delivered not_delivered done].freeze
   DELIVERY_STATUS_LABELS = { "pending" => "Falta", "delivered" => "Entregado", "not_delivered" => "No entregado", "done" => "Hecho" }.freeze

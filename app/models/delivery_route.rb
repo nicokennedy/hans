@@ -89,9 +89,10 @@ class DeliveryRoute < ApplicationRecord
 
   # Pedidos mayoristas de la fecha (sin cancelados) que no están en ninguna parada vigente ni
   # fueron quitados a propósito de algún recorrido de esa fecha: los que nadie tiene asignados.
+  # Un pedido quitado con "Va a otro reparto" (o pasado a otro reparto) no queda apartado.
   def self.unassigned_orders_for(date)
     taken = DeliveryStop.active.where.not(order_id: nil).select(:order_id)
-    set_aside = DeliveryStop.removed.where.not(order_id: nil).where.not(removal_kind: "transferred")
+    set_aside = DeliveryStop.removed.where.not(order_id: nil).where.not(removal_kind: DeliveryStop::BACK_TO_UNASSIGNED_KINDS)
                             .joins(:delivery_route).where(delivery_routes: { date: date }).select(:order_id)
     Order.for_delivery_date(date).where.not(id: taken).where.not(id: set_aside)
          .includes(:customer).joins(:customer).order(Arel.sql("lower(customers.name)"), :id)
