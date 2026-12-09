@@ -14,13 +14,13 @@ class Store::CartsController < Store::BaseController
 
   def add
     variant_id = requested_variant_id
-    return redirect_back(fallback_location: store_root_path, alert: @variant_error, status: :see_other) unless variant_id
+    return redirect_back(fallback_location: store_home_path, alert: @variant_error, status: :see_other) unless variant_id
 
     before = store_cart.contents
     message = store_cart.add(variant_id, params[:quantity].presence || 1, flavors: params[:flavors])
     added = store_cart.contents.find { |key, quantity| before[key] != quantity }&.first
     if message && !added
-      redirect_back fallback_location: store_root_path, alert: message, status: :see_other
+      redirect_back fallback_location: store_home_path, alert: message, status: :see_other
     else
       redirect_to store_cart_path, status: :see_other, notice: message || "Agregamos el producto a tu carrito.",
         flash: { store_added: added }

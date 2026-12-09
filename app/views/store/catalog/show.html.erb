@@ -5,9 +5,9 @@
 <% box = @product.customizable_content? %>
 <div class="store-container store-product" id="store-product">
   <nav class="store-breadcrumb" aria-label="Ubicación">
-    <%= link_to store_root_path(anchor: "productos") do %><%= store_icon(:arrow_left, size: 16) %> Tienda<% end %>
+    <%= link_to store_home_path(anchor: "productos") do %><%= store_icon(:arrow_left, size: 16) %> Tienda<% end %>
     <span aria-hidden="true">/</span>
-    <%= link_to @product.retail_category.name, store_root_path(anchor: "categoria-#{@product.retail_category_id}") %>
+    <%= link_to @product.retail_category.name, store_home_path(anchor: "categoria-#{@product.retail_category_id}") %>
   </nav>
 
   <div class="store-product-grid">

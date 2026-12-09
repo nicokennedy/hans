@@ -3,12 +3,13 @@ Rails.application.routes.draw do
 
   mount ActionCable.server => "/cable"
 
-  # Dominio propio de la tienda (opcional, más adelante): con RETAIL_STORE_HOST=tienda.ejemplo.com la
-  # raíz de ese dominio abre la tienda. Sin la variable no cambia nada.
-  if (store_host = ENV["RETAIL_STORE_HOST"].presence)
-    constraints(host: store_host) do
-      get "/", to: redirect("/tienda", status: 302), as: nil
-    end
+  # Dominio propio de la tienda: en hanspasteleria.com.ar la raíz ES la tienda (sin redirigir) y
+  # /tienda vuelve a la raíz con 301. En cualquier otro host (gestion., herokuapp.com) "/" sigue
+  # siendo la portada de siempre y la tienda sigue en /tienda. El resto de las reglas por host
+  # (www → apex, nada interno en el dominio público) está en HansDomains::Router.
+  constraints(->(request) { HansDomains.public_store?(request) }) do
+    get "/", to: "store/catalog#index", as: nil
+    get "/tienda", to: redirect("/", status: 301), as: nil
   end
 
   root "pages#home"

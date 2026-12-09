@@ -92,11 +92,17 @@ Rails.application.configure do
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Dominios propios (ver lib/middleware/hans_domains.rb y docs/DOMINIOS.md).
+  # Dirección pública de la tienda que muestra Tienda Minorista → Tienda online.
+  config.x.public_store_url = HansDomains.store_url
+
+  # Host Authorization: solo se atienden los dominios de HANS y la URL de Heroku de siempre.
+  # Para sumar otro host sin tocar el código: EXTRA_ALLOWED_HOSTS="otro.ejemplo.com,..." (y reiniciar).
+  config.hosts = [
+    HansDomains.store_host,
+    HansDomains.www_store_host,
+    HansDomains.management_host,
+    "hans-8b4032ed3135.herokuapp.com",
+    *ENV.fetch("EXTRA_ALLOWED_HOSTS", "").split(",").map(&:strip).reject(&:empty?)
+  ]
 end

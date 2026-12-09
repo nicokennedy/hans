@@ -29,9 +29,9 @@
     <header class="store-header">
       <div class="store-container store-header-inner">
         <nav class="store-header-nav" aria-label="Tienda">
-          <%= link_to "Productos", store_root_path(anchor: "productos"), class: "store-header-link" %>
+          <%= link_to "Productos", store_home_path(anchor: "productos"), class: "store-header-link" %>
         </nav>
-        <%= link_to store_root_path, class: "store-brand #{'store-brand-has-logo' if store_setting.logo?}", id: "store-brand", "aria-label": "HANS Pastelería, inicio de la tienda" do %>
+        <%= link_to store_home_path, class: "store-brand #{'store-brand-has-logo' if store_setting.logo?}", id: "store-brand", "aria-label": "HANS Pastelería, inicio de la tienda" do %>
           <% if store_setting.logo? %>
             <%# Logo cargado en Tienda Minorista → Tienda online (WebP optimizado, conserva la transparencia). %>
             <%= image_tag store_logo_url, alt: "HANS Pastelería", class: "store-brand-logo", id: "store-brand-logo", decoding: "async", fetchpriority: "high" %>

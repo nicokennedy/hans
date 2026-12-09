@@ -19,13 +19,13 @@
         <% end %>
       </div>
       <div class="d-flex flex-wrap gap-2">
-        <%= link_to (@setting.published? ? "Abrir la tienda" : "Ver la tienda (vista previa)"), store_root_path, class: "btn btn-outline-dark", target: "_blank", rel: "noopener", id: "store-open-link" %>
+        <%= link_to (@setting.published? ? "Abrir la tienda" : "Ver la tienda (vista previa)"), (@setting.published? && Rails.configuration.x.public_store_url.presence) || store_root_path, class: "btn btn-outline-dark", target: "_blank", rel: "noopener", id: "store-open-link" %>
       </div>
     </div>
 
     <div class="mt-3 small">
       <div class="text-muted">Dirección de la tienda</div>
-      <code id="store-url"><%= store_root_url %></code>
+      <code id="store-url"><%= Rails.configuration.x.public_store_url.presence || store_root_url %></code>
     </div>
 
     <hr>

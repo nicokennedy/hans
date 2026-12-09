@@ -12,7 +12,7 @@ class Store::BaseController < ApplicationController
   before_action :store_headers
   before_action :require_open_store
 
-  helper_method :store_cart, :store_preview?, :store_setting
+  helper_method :store_cart, :store_preview?, :store_setting, :store_home_path
 
   private
 
@@ -34,6 +34,13 @@ class Store::BaseController < ApplicationController
 
     # 200 con noindex (cabecera y meta): una página "Próximamente", no un error del servidor.
     render "store/closed"
+  end
+
+  # Inicio de la tienda: "/" en el dominio público (hanspasteleria.com.ar) y /tienda en los demás
+  # hosts (gestion., herokuapp.com). Usar siempre este helper en lugar de store_root_path.
+  def store_home_path(anchor: nil)
+    path = HansDomains.public_store?(request) ? "/" : store_root_path
+    anchor.present? ? "#{path}##{anchor}" : path
   end
 
   def store_cart

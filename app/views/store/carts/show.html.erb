@@ -16,7 +16,7 @@
       <span class="store-empty-icon"><%= store_icon(:bag, size: 30, stroke: 1.2) %></span>
       <h2>Tu carrito está vacío</h2>
       <p>Descubrí las tortas y dulces de HANS y armá tu pedido.</p>
-      <%= link_to store_root_path(anchor: "productos"), class: "store-btn store-btn-primary store-btn-lg" do %>Ver productos <%= store_icon(:arrow_right, size: 18) %><% end %>
+      <%= link_to store_home_path(anchor: "productos"), class: "store-btn store-btn-primary store-btn-lg" do %>Ver productos <%= store_icon(:arrow_right, size: 18) %><% end %>
     </div>
   <% else %>
     <div class="store-cart-grid">
@@ -73,7 +73,7 @@
         <% else %>
           <%= link_to store_checkout_path, class: "store-btn store-btn-primary store-btn-lg w-100", id: "store-go-checkout" do %>Continuar con el pedido <%= store_icon(:arrow_right, size: 18) %><% end %>
         <% end %>
-        <%= link_to "Seguir comprando", store_root_path(anchor: "productos"), class: "store-btn store-btn-ghost w-100 mt-2" %>
+        <%= link_to "Seguir comprando", store_home_path(anchor: "productos"), class: "store-btn store-btn-ghost w-100 mt-2" %>
         <p class="store-summary-trust"><%= store_icon(:chat, size: 16) %> Confirmamos tu pedido por WhatsApp antes de prepararlo.</p>
       </aside>
     </div>
