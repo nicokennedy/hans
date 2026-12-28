@@ -18,7 +18,7 @@ User.find_or_create_by!(email: "cafe@demo.com") do |u|
 end
 
 DeliverySetting.current.update!(
-  cutoff_hour: 0,
+  cutoff_hour: DeliveryDateValidator::DEFAULT_CUTOFF_HOUR,
   unavailable_weekdays: DeliveryDateValidator.unavailable_weekdays
 )
 

@@ -226,22 +226,14 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#order_payment_method_selected option", text: "Efectivo contraentrega"
   end
 
-  test "a customer cannot create an order for Tuesday" do
-    assert_blocked_for_customer(next_weekday(2))
-  end
-
-  test "a customer cannot create an order for Thursday" do
-    assert_blocked_for_customer(next_weekday(4))
-  end
-
   test "a customer cannot create an order for Sunday" do
     assert_blocked_for_customer(next_weekday(0))
   end
 
-  test "a customer cannot create an order for Saturday once it's actually Saturday (midnight cutoff, same rule as every other day)" do
+  test "a customer cannot create an order for Saturday from Friday 15:00 (cutoff 15 h the day before)" do
     saturday_date = Date.new(2026, 9, 12)
 
-    travel_to Time.zone.local(2026, 9, 12, 0, 0, 0) do
+    travel_to Time.zone.local(2026, 9, 11, 15, 0, 0) do
       assert DeliveryDateValidator.reason(saturday_date).present?, "test setup expects this Saturday to already be closed"
 
       sign_in @user
@@ -252,17 +244,14 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
       end
 
       assert_response :unprocessable_entity
-      assert_match "Cerró el horario de pedidos para esta fecha", response.body
+      assert_match "Los pedidos para esta fecha cerraron el día anterior a las 15 h", response.body
     end
   end
 
-  # No existe más un corte especial de viernes 14:00 para el sábado — un
-  # pedido de Saturday sigue disponible durante todo el viernes, a
-  # cualquier hora, igual que cualquier otro día respecto del suyo.
-  test "a customer can still create an order for Saturday any time Friday, including after the old 14:00 cutoff" do
+  test "a customer can create an order for Saturday on Friday morning" do
     saturday_date = Date.new(2026, 9, 12)
 
-    travel_to Time.zone.local(2026, 9, 11, 18, 0, 0) do
+    travel_to Time.zone.local(2026, 9, 11, 10, 0, 0) do
       sign_in @user
       post add_cart_path, params: { product_id: @product.id }
 
@@ -276,10 +265,10 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a customer can create an order for Saturday right up to 23:59:59 Friday" do
+  test "a customer can create an order for Saturday right up to 14:59:59 Friday" do
     saturday_date = Date.new(2026, 9, 12)
 
-    travel_to Time.zone.local(2026, 9, 11, 23, 59, 59) do
+    travel_to Time.zone.local(2026, 9, 11, 14, 59, 59) do
       sign_in @user
       post add_cart_path, params: { product_id: @product.id }
 
@@ -321,7 +310,7 @@ class OrdersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-    assert_match "No realizamos entregas los martes, jueves ni domingos", response.body
+    assert_match "No realizamos entregas los domingos", response.body
   end
 
   def next_weekday(wday)

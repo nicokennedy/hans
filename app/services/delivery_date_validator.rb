@@ -1,5 +1,6 @@
 class DeliveryDateValidator
-  UNAVAILABLE_WEEKDAYS = [0, 2, 4].freeze # domingo, martes, jueves
+  UNAVAILABLE_WEEKDAYS = [0].freeze # domingo
+  DEFAULT_CUTOFF_HOUR = 15
 
   # Nombres en plural para el mensaje de error, en el orden habitual de la
   # semana (lunes a domingo) — no el orden numérico de wday (que arranca en
@@ -28,6 +29,15 @@ class DeliveryDateValidator
     UNAVAILABLE_WEEKDAYS
   end
 
+  # Primera fecha (desde mañana) cuyo horario de corte todavía no pasó. El calendario del
+  # cliente la usa como fecha mínima; si además cae en un día sin entregas, el calendario
+  # la deshabilita por su cuenta.
+  def self.earliest_open_date(now: Time.zone.now)
+    date = now.in_time_zone.to_date + 1
+    date += 1 while new(date, now: now).cutoff_passed?
+    date
+  end
+
   def initialize(date, now: Time.zone.now)
     @date = date.to_date
     @now = now.in_time_zone
@@ -38,10 +48,14 @@ class DeliveryDateValidator
     reason.nil?
   end
 
+  def cutoff_passed?
+    now >= cutoff_time
+  end
+
   def reason
     return blocked_date.message if blocked_date
     return unavailable_weekday_message if unavailable_weekday?
-    return "Cerró el horario de pedidos para esta fecha" if cutoff_passed?
+    return "Los pedidos para esta fecha cerraron #{cutoff_description}. Elegí otra fecha." if cutoff_passed?
 
     nil
   end
@@ -87,13 +101,29 @@ class DeliveryDateValidator
     "#{items[0..-2].join(', ')} ni #{items.last}"
   end
 
-  # Misma regla para todos los días de entrega, sin excepción: se puede
-  # pedir hasta las 23:59 (hora local, Time.zone) del día anterior. A partir
-  # de las 00:00 del propio día de entrega ya cerró — conceptualmente
-  # equivalente a exigir date > Date.current. Ya no hay ningún corte
-  # especial para sábado (existió un tiempo como SATURDAY_CUTOFF_HOUR,
-  # viernes 14:00 — eliminado a pedido del negocio).
-  def cutoff_passed?
-    now >= date.in_time_zone.beginning_of_day
+  # Se puede pedir hasta las DeliverySetting#cutoff_hour (15 h, hora local) del día anterior a
+  # la entrega: así el equipo, que trabaja hasta las 16 h, prepara a la tarde los pedidos del
+  # día siguiente. Ej.: un pedido del martes 15:30 ya no entra para el miércoles, sí para el jueves.
+  #
+  # Excepción: si el día anterior es domingo (no se trabaja), el corte es la medianoche del
+  # propio día de entrega — se puede pedir para el lunes hasta el domingo 23:59.
+  def cutoff_time
+    return date.in_time_zone.beginning_of_day if previous_day_off?
+
+    (date - 1).in_time_zone.change(hour: cutoff_hour)
+  end
+
+  def previous_day_off?
+    (date - 1).sunday?
+  end
+
+  def cutoff_hour
+    settings.cutoff_hour.to_i.positive? ? settings.cutoff_hour : DEFAULT_CUTOFF_HOUR
+  end
+
+  def cutoff_description
+    return "el domingo a las 23:59" if previous_day_off?
+
+    "el día anterior a las #{cutoff_hour} h"
   end
 end

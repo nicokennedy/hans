@@ -221,12 +221,12 @@ class OrderTest < ActiveSupport::TestCase
   # cobertura completa del mecanismo). Acá solo se confirma que Order
   # respeta lo mismo que cualquier otra fecha habilitada. ---
 
-  test "a customer order for a persisted exceptional date is accepted the evening before" do
-    tuesday = Date.new(2026, 10, 6)
-    DeliverySetting.current.add_exceptional_date!(tuesday)
+  test "a customer order for a persisted exceptional date is accepted the day before, before 15:00" do
+    sunday = Date.new(2026, 10, 11)
+    DeliverySetting.current.add_exceptional_date!(sunday)
 
-    travel_to Time.zone.local(2026, 10, 5, 20, 0, 0) do
-      order = Order.new(customer: @customer, delivery_date: tuesday)
+    travel_to Time.zone.local(2026, 10, 10, 14, 0, 0) do
+      order = Order.new(customer: @customer, delivery_date: sunday)
       order.order_items.build(product: @product, quantity: 1)
 
       assert order.save
@@ -234,11 +234,11 @@ class OrderTest < ActiveSupport::TestCase
   end
 
   test "a customer order for a persisted exceptional date is still rejected once it's actually that same day (no-same-day rule preserved)" do
-    tuesday = Date.new(2026, 10, 6)
-    DeliverySetting.current.add_exceptional_date!(tuesday)
+    sunday = Date.new(2026, 10, 11)
+    DeliverySetting.current.add_exceptional_date!(sunday)
 
-    travel_to Time.zone.local(2026, 10, 6, 8, 0, 0) do
-      order = Order.new(customer: @customer, delivery_date: tuesday)
+    travel_to Time.zone.local(2026, 10, 11, 8, 0, 0) do
+      order = Order.new(customer: @customer, delivery_date: sunday)
       order.order_items.build(product: @product, quantity: 1)
 
       assert_not order.valid?
@@ -246,13 +246,13 @@ class OrderTest < ActiveSupport::TestCase
     end
   end
 
-  test "a customer order for a different Tuesday, not added as an exception, is still rejected" do
-    tuesday = Date.new(2026, 10, 6)
-    another_tuesday = Date.new(2026, 10, 13)
-    DeliverySetting.current.add_exceptional_date!(tuesday)
+  test "a customer order for a different Sunday, not added as an exception, is still rejected" do
+    sunday = Date.new(2026, 10, 11)
+    another_sunday = Date.new(2026, 10, 18)
+    DeliverySetting.current.add_exceptional_date!(sunday)
 
-    travel_to Time.zone.local(2026, 10, 12, 12, 0, 0) do
-      order = Order.new(customer: @customer, delivery_date: another_tuesday)
+    travel_to Time.zone.local(2026, 10, 17, 12, 0, 0) do
+      order = Order.new(customer: @customer, delivery_date: another_sunday)
       order.order_items.build(product: @product, quantity: 1)
 
       assert_not order.valid?

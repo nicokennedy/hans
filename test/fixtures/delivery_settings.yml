@@ -1,15 +1,11 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
 one:
-  cutoff_hour: 0
+  cutoff_hour: 15
   unavailable_weekdays:
     - 0
-    - 2
-    - 4
 
 two:
-  cutoff_hour: 0
+  cutoff_hour: 15
   unavailable_weekdays:
     - 0
-    - 2
-    - 4

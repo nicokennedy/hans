@@ -135,8 +135,9 @@ function initDeliveryDatePicker() {
   // deshabilitan aunque caigan en un día habitual y ganan sobre una excepción habilitada.
   const blockedDates = <%= BlockedDate.upcoming_dates.map { |d| d.strftime("%Y-%m-%d") }.to_json.html_safe %>
   const hasErrors = <%= @order&.errors&.any? ? "true" : "false" %>
-  const minDate = new Date()
-  minDate.setDate(minDate.getDate() + 1)
+  // Primera fecha cuyo corte (15 h del día anterior) todavía no pasó — misma regla que
+  // DeliveryDateValidator, que sigue siendo la validación definitiva.
+  const minDate = "<%= DeliveryDateValidator.earliest_open_date.iso8601 %>"
 
   const picker = flatpickr(input, {
     locale: "es",

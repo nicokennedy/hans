@@ -64,12 +64,12 @@ class Admin::ExceptionalDeliveryDatesControllerTest < ActionDispatch::Integratio
   end
 
   test "removing an exceptional date makes that date unavailable again" do
-    tuesday = Date.new(2026, 10, 6)
-    DeliverySetting.current.add_exceptional_date!(tuesday)
-    assert DeliveryDateValidator.available?(tuesday, now: Time.zone.local(2026, 10, 5, 20, 0, 0))
+    sunday = Date.new(2026, 10, 11)
+    DeliverySetting.current.add_exceptional_date!(sunday)
+    assert DeliveryDateValidator.available?(sunday, now: Time.zone.local(2026, 10, 10, 12, 0, 0))
 
-    delete admin_exceptional_delivery_date_path(tuesday.iso8601)
+    delete admin_exceptional_delivery_date_path(sunday.iso8601)
 
-    assert_not DeliveryDateValidator.available?(tuesday, now: Time.zone.local(2026, 10, 5, 20, 0, 0))
+    assert_not DeliveryDateValidator.available?(sunday, now: Time.zone.local(2026, 10, 10, 12, 0, 0))
   end
 end

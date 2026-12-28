@@ -17,10 +17,10 @@ module ActiveSupport
 
     include ActiveJob::TestHelper
 
-    # Próximo día habitual de entrega mayorista desde mañana (lunes, miércoles, viernes o
-    # sábado). Los tests que crean pedidos "para mañana" fallaban los días en que mañana es
-    # martes, jueves o domingo; con esto no dependen del día en que se corren.
-    def next_delivery_date(from: Date.tomorrow)
+    # Próximo día habitual de entrega mayorista (lunes a sábado) cuyo corte (15 h del día
+    # anterior) todavía no pasó. Así los tests que crean pedidos "para mañana" no dependen del
+    # día ni de la hora en que se corren.
+    def next_delivery_date(from: DeliveryDateValidator.earliest_open_date)
       date = from
       date += 1 while DeliveryDateValidator.unavailable_weekdays.include?(date.wday)
       date

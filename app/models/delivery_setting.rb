@@ -3,7 +3,7 @@ class DeliverySetting < ApplicationRecord
 
   def self.current
     first_or_create!(
-      cutoff_hour: 0,
+      cutoff_hour: DeliveryDateValidator::DEFAULT_CUTOFF_HOUR,
       unavailable_weekdays: DeliveryDateValidator.unavailable_weekdays
     )
   end

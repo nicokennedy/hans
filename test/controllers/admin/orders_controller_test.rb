@@ -429,8 +429,8 @@ class Admin::OrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal blocked_date, order.delivery_date
   end
 
-  test "allows creating orders for Tuesday and Thursday, both blocked for a regular customer" do
-    [ next_weekday(2), next_weekday(4) ].each do |blocked_date|
+  test "allows creating orders for Sunday, blocked for a regular customer" do
+    [ next_weekday(0) ].each do |blocked_date|
       assert DeliveryDateValidator.reason(blocked_date).present?, "test setup expects #{blocked_date} to be blocked for customers"
 
       assert_difference "Order.count", 1 do

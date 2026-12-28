@@ -40,13 +40,11 @@ class BlockedDeliveryDateTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "validador: lunes, miércoles y viernes de esa semana sin cambios; martes, jueves y domingo siguen cerrados" do
-    [Date.new(2026, 11, 9), Date.new(2026, 11, 4), Date.new(2026, 11, 6)].each do |day|
+  test "validador: el resto de los días de lunes a sábado sin cambios; el domingo sigue cerrado" do
+    [Date.new(2026, 11, 9), Date.new(2026, 11, 3), Date.new(2026, 11, 4), Date.new(2026, 11, 5), Date.new(2026, 11, 6)].each do |day|
       assert DeliveryDateValidator.available?(day, now: NOW), "#{day} debería estar habilitado"
     end
-    [Date.new(2026, 11, 3), Date.new(2026, 11, 5), Date.new(2026, 11, 8)].each do |day|
-      assert_match "No realizamos entregas los martes, jueves ni domingos", DeliveryDateValidator.reason(day, now: NOW)
-    end
+    assert_match "No realizamos entregas los domingos", DeliveryDateValidator.reason(Date.new(2026, 11, 8), now: NOW)
   end
 
   test "validador: un bloqueo inactivo no bloquea y uno sin motivo usa el mensaje genérico" do
