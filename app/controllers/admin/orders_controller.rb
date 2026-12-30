@@ -65,9 +65,12 @@ class Admin::OrdersController < ApplicationController
   end
 
   def create
-    @order = build_order_from_params
-
-    @order.errors.add(:base, "El pedido debe tener al menos un producto.") if @order.order_items.empty?
+    @order = Orders::AdminBuilder.call(
+      attributes: new_order_params.to_h,
+      items: Array(params[:order_items]),
+      user: current_user,
+      allow_restricted_exception: restriction_exception_requested?
+    )
 
     if @order.errors.any?
       @customers = Customer.active.order(:name)
@@ -162,32 +165,6 @@ class Admin::OrdersController < ApplicationController
       :payment_method_selected,
       :customer_comment
     )
-  end
-
-  def build_order_from_params
-    order = Order.new(new_order_params.merge(created_by_admin: true))
-
-    Array(params[:order_items]).each do |item_params|
-      next if item_params[:product_id].blank? && item_params[:unit_price_amount].blank?
-
-      if item_params[:product_id].blank?
-        order.errors.add(:base, "Hay una fila con precio cargado pero sin producto seleccionado.")
-        next
-      end
-
-      product = Product.find_by(id: item_params[:product_id])
-
-      if product.nil?
-        order.errors.add(:base, "Uno de los productos seleccionados ya no existe.")
-        next
-      end
-
-      item = order.order_items.build(product: product, quantity: item_params[:quantity])
-      item.unit_price_amount = item_params[:unit_price_amount] if item_params[:unit_price_amount].present?
-      grant_restriction_exception(item)
-    end
-
-    order
   end
 
   # Processed in three passes so a line being merged always adds its quantity

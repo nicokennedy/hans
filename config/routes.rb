@@ -322,6 +322,18 @@ Rails.application.routes.draw do
       end
     end
 
+    # Asistente HANS: chat con Claude para cargar pedidos, gastos, compras y cobros. Toda operación
+    # queda pendiente hasta que un administrador la confirma. Solo admin y con el feature flag
+    # HANS_ASSISTANT_ENABLED (ver Assistant::Config y docs/ASISTENTE_HANS.md).
+    get "asistente", to: "assistant#index", as: :assistant
+    get "asistente/historial", to: "assistant#history", as: :assistant_history
+    post "asistente/conversaciones", to: "assistant#create", as: :assistant_conversations
+    get "asistente/conversaciones/:id", to: "assistant#show", as: :assistant_conversation, constraints: { id: /\d+/ }
+    get "asistente/conversaciones/:id/estado", to: "assistant#status", as: :assistant_conversation_status, constraints: { id: /\d+/ }
+    post "asistente/conversaciones/:id/mensajes", to: "assistant#message", as: :assistant_conversation_messages, constraints: { id: /\d+/ }
+    post "asistente/propuestas/:id/confirmar", to: "assistant_proposals#confirm", as: :confirm_assistant_proposal, constraints: { id: /\d+/ }
+    post "asistente/propuestas/:id/cancelar", to: "assistant_proposals#cancel", as: :cancel_assistant_proposal, constraints: { id: /\d+/ }
+
     resource :push_settings, only: [:show]
     resources :push_subscriptions, only: [:create, :destroy] do
       post :test, on: :member

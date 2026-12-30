@@ -1,0 +1,35 @@
+<div class="assistant-proposal assistant-proposal-<%= proposal.status %>" id="propuesta-<%= proposal.id %>">
+  <div class="assistant-proposal-head">
+    <span class="assistant-proposal-kind"><%= proposal.kind_label %></span>
+    <span class="assistant-proposal-status"><%= proposal.status_label %></span>
+  </div>
+  <div class="assistant-proposal-title"><%= proposal.summary["title"] %></div>
+  <dl class="assistant-proposal-lines">
+    <% proposal.summary_lines.each do |entry| %>
+      <div class="<%= 'assistant-proposal-total' if %w[Total Importe].include?(entry['label']) %>">
+        <dt><%= entry["label"] %></dt>
+        <dd><%= entry["value"] %></dd>
+      </div>
+    <% end %>
+  </dl>
+  <% proposal.summary_warnings.each do |warning| %>
+    <div class="assistant-proposal-warning">⚠️ <%= warning %></div>
+  <% end %>
+
+  <% if proposal.pending? %>
+    <div class="assistant-proposal-actions">
+      <%= button_to "Confirmar", admin_confirm_assistant_proposal_path(proposal), class: "btn btn-dark", form_class: "d-inline",
+            data: { turbo_submits_with: "Registrando…" } %>
+      <button type="button" class="btn btn-outline-dark" data-action="assistant-chat#modify" data-proposal-id="<%= proposal.id %>">Modificar</button>
+      <%= button_to "Cancelar", admin_cancel_assistant_proposal_path(proposal), class: "btn btn-link text-danger", form_class: "d-inline",
+            data: { turbo_submits_with: "Cancelando…" } %>
+    </div>
+  <% elsif proposal.confirmed? %>
+    <% path = Assistant::ProposalPresenter.result_path(proposal) %>
+    <div class="assistant-proposal-result">
+      ✅ Registrado: <%= path ? link_to(Assistant::ProposalPresenter.result_label(proposal), path) : Assistant::ProposalPresenter.result_label(proposal) %>
+    </div>
+  <% elsif proposal.status == "failed" %>
+    <div class="assistant-proposal-result text-danger">No se registró: <%= proposal.error_message %></div>
+  <% end %>
+</div>

@@ -51,6 +51,9 @@
         <nav class="sidebar-links">
           <% if current_user.admin? %>
             <%= link_to "Panel", admin_root_path, class: nav_link_class("admin/dashboard") %>
+            <% if Assistant::Config.enabled? %>
+              <%= link_to "Asistente HANS", admin_assistant_path, class: nav_link_class("admin/assistant", "admin/assistant_proposals") %>
+            <% end %>
             <%= link_to "Pedidos", admin_orders_path, class: nav_link_class("admin/orders") %>
             <%= link_to "Pedidos Minoristas", admin_retail_orders_path, class: nav_link_class("admin/retail_orders", "admin/retail_order_payments") %>
             <%= link_to "Repartos", admin_delivery_routes_path, class: nav_link_class("admin/delivery_routes", "admin/delivery_route_stops", "admin/delivery_routes_prototype") %>

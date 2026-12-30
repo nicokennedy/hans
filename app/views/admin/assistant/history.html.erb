@@ -1,0 +1,85 @@
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="fw-bold mb-0 h3">Asistente HANS · Historial</h1>
+    <%= link_to "Volver al chat", admin_assistant_path, class: "btn btn-outline-dark" %>
+  </div>
+
+  <div class="product-card mb-3">
+    <div class="fw-bold mb-1">Consumo de este mes</div>
+    <div class="small text-muted mb-2"><%= @messages_this_month %> mensajes enviados al asistente.</div>
+    <% if @usage.any? %>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Modelo</th><th class="text-end">Respuestas</th><th class="text-end">Tokens de entrada</th><th class="text-end">Tokens de salida</th></tr></thead>
+          <tbody>
+            <% @usage.each do |model, count, input, output| %>
+              <tr><td><%= model %></td><td class="text-end"><%= count %></td><td class="text-end"><%= number_with_delimiter(input.to_i, delimiter: ".") %></td><td class="text-end"><%= number_with_delimiter(output.to_i, delimiter: ".") %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+
+  <%= form_with url: admin_assistant_history_path, method: :get, local: true, class: "row g-2 align-items-end mb-3" do %>
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-0" for="history-status">Estado</label>
+      <%= select_tag :status, options_for_select([["Todos", ""]] + AssistantProposal::STATUS_LABELS.map { |key, label| [label, key] }, @status), id: "history-status", class: "form-select form-select-sm" %>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small mb-0" for="history-kind">Operación</label>
+      <%= select_tag :kind, options_for_select([["Todas", ""]] + AssistantProposal::KIND_LABELS.map { |key, label| [label, key] }, @kind), id: "history-kind", class: "form-select form-select-sm" %>
+    </div>
+    <div class="col-auto"><%= submit_tag "Filtrar", name: nil, class: "btn btn-sm btn-dark" %></div>
+  <% end %>
+
+  <% if @proposals.empty? %>
+    <p class="text-muted">Todavía no hay operaciones del asistente.</p>
+  <% end %>
+
+  <div class="assistant-history">
+    <% @proposals.each do |proposal| %>
+      <details class="product-card assistant-history-item mb-2">
+        <summary>
+          <span class="assistant-history-date"><%= l(proposal.created_at, format: "%d/%m %H:%M") %></span>
+          <span class="assistant-proposal-kind"><%= proposal.kind_label %></span>
+          <span class="fw-bold"><%= proposal.summary["title"] %></span>
+          <span class="assistant-history-status assistant-proposal-<%= proposal.status %>"><%= proposal.status_label %></span>
+        </summary>
+        <div class="mt-2 small">
+          <div><strong>Usuario:</strong> <%= proposal.user.display_name %></div>
+          <% if proposal.source_message %>
+            <div><strong>Mensaje original:</strong> «<%= proposal.source_message.body.presence || "(solo foto)" %>»
+              <% if proposal.source_message.attachments.any? %>
+                · <% proposal.source_message.attachments.each do |attachment| %><%= link_to "foto", admin_administration_attachment_path(attachment), target: "_blank", rel: "noopener" %> <% end %>
+              <% end %>
+            </div>
+          <% end %>
+          <% if proposal.previous_proposal %>
+            <div><strong>Correcciones:</strong> <%= proposal.correction_chain.size - 1 %> (versión anterior: <%= proposal.previous_proposal.summary["title"] %>)</div>
+          <% end %>
+          <dl class="assistant-proposal-lines mt-2">
+            <% proposal.summary_lines.each do |entry| %>
+              <div><dt><%= entry["label"] %></dt><dd><%= entry["value"] %></dd></div>
+            <% end %>
+          </dl>
+          <% if proposal.confirmed? %>
+            <% path = Assistant::ProposalPresenter.result_path(proposal) %>
+            <div><strong>Confirmada por</strong> <%= proposal.confirmed_by&.display_name %> el <%= l(proposal.confirmed_at, format: "%d/%m/%Y %H:%M") %> →
+              <%= path ? link_to(Assistant::ProposalPresenter.result_label(proposal), path) : Assistant::ProposalPresenter.result_label(proposal) %>
+              <span class="text-muted">(<%= proposal.result_type %> #<%= proposal.result_id %>)</span>
+            </div>
+          <% elsif proposal.canceled_at %>
+            <div><strong>Cancelada</strong> el <%= l(proposal.canceled_at, format: "%d/%m/%Y %H:%M") %></div>
+          <% end %>
+          <% if proposal.error_message.present? %><div class="text-danger"><strong>Error:</strong> <%= proposal.error_message %></div><% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <% if @page > 1 %><%= link_to "← Anteriores", admin_assistant_history_path(status: @status, kind: @kind, page: @page - 1), class: "btn btn-sm btn-outline-dark" %><% end %>
+    <% if @next_page %><%= link_to "Más →", admin_assistant_history_path(status: @status, kind: @kind, page: @page + 1), class: "btn btn-sm btn-outline-dark" %><% end %>
+  </div>
+</div>

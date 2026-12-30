@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "plpgsql"
@@ -56,6 +56,68 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.datetime "updated_at", null: false
     t.index ["owner_type", "owner_id"], name: "index_administration_attachments_on_owner_type_and_owner_id"
     t.index ["user_id"], name: "index_administration_attachments_on_user_id"
+  end
+
+  create_table "assistant_conversations", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", limit: 120
+    t.string "state", default: "idle", null: false
+    t.jsonb "transcript", default: [], null: false
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.datetime "last_activity_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "updated_at"], name: "index_assistant_conversations_on_user_id_and_updated_at"
+    t.index ["user_id"], name: "index_assistant_conversations_on_user_id"
+    t.check_constraint "state::text = ANY (ARRAY['idle'::character varying, 'thinking'::character varying, 'error'::character varying]::text[])", name: "assistant_conversations_state_valid"
+  end
+
+  create_table "assistant_messages", force: :cascade do |t|
+    t.bigint "assistant_conversation_id", null: false
+    t.bigint "user_id"
+    t.string "role", null: false
+    t.string "input_kind", default: "text", null: false
+    t.text "body"
+    t.string "model"
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assistant_conversation_id"], name: "index_assistant_messages_on_assistant_conversation_id"
+    t.index ["user_id", "created_at"], name: "index_assistant_messages_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_assistant_messages_on_user_id"
+    t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying, 'error'::character varying]::text[])", name: "assistant_messages_role_valid"
+  end
+
+  create_table "assistant_proposals", force: :cascade do |t|
+    t.bigint "assistant_conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "source_message_id"
+    t.bigint "previous_proposal_id"
+    t.string "kind", null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.jsonb "summary", default: {}, null: false
+    t.string "idempotency_key", null: false
+    t.bigint "confirmed_by_id"
+    t.datetime "confirmed_at"
+    t.datetime "canceled_at"
+    t.string "result_type"
+    t.bigint "result_id"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assistant_conversation_id"], name: "index_assistant_proposals_on_assistant_conversation_id"
+    t.index ["confirmed_by_id"], name: "index_assistant_proposals_on_confirmed_by_id"
+    t.index ["idempotency_key"], name: "index_assistant_proposals_on_idempotency_key", unique: true
+    t.index ["previous_proposal_id"], name: "index_assistant_proposals_on_previous_proposal_id"
+    t.index ["source_message_id"], name: "index_assistant_proposals_on_source_message_id"
+    t.index ["status", "created_at"], name: "index_assistant_proposals_on_status_and_created_at"
+    t.index ["user_id"], name: "index_assistant_proposals_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['wholesale_order'::character varying, 'retail_order'::character varying, 'expense'::character varying, 'purchase'::character varying, 'customer_payment'::character varying]::text[])", name: "assistant_proposals_kind_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'confirmed'::character varying, 'canceled'::character varying, 'superseded'::character varying, 'failed'::character varying]::text[])", name: "assistant_proposals_status_valid"
   end
 
   create_table "blocked_dates", force: :cascade do |t|
@@ -139,7 +201,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.index ["request_token"], name: "index_delivery_collections_on_request_token", unique: true
     t.index ["voided_by_id"], name: "index_delivery_collections_on_voided_by_id"
     t.check_constraint "amount_cents > 0 AND credit_cents >= 0 AND credit_cents <= amount_cents", name: "delivery_collections_amounts_valid"
-    t.check_constraint "mode::text = ANY (ARRAY['allocated'::character varying, 'unidentified'::character varying]::text[])", name: "delivery_collections_mode_valid"
+    t.check_constraint "mode::text = ANY (ARRAY['allocated'::character varying::text, 'unidentified'::character varying::text])", name: "delivery_collections_mode_valid"
     t.check_constraint "voided_at IS NULL OR void_reason IS NOT NULL", name: "delivery_collections_void_has_reason"
   end
 
@@ -248,7 +310,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.index ["date"], name: "index_delivery_routes_on_date_without_driver", unique: true, where: "(driver_id IS NULL)"
     t.index ["driver_id"], name: "index_delivery_routes_on_driver_id"
     t.index ["submitted_by_id"], name: "index_delivery_routes_on_submitted_by_id"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'in_progress'::character varying, 'submitted'::character varying, 'confirmed'::character varying]::text[])", name: "delivery_routes_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'in_progress'::character varying::text, 'submitted'::character varying::text, 'confirmed'::character varying::text])", name: "delivery_routes_status_valid"
   end
 
   create_table "delivery_settings", force: :cascade do |t|
@@ -295,9 +357,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.index ["removed_by_id"], name: "index_delivery_stops_on_removed_by_id"
     t.check_constraint "(kind::text = 'order'::text) = (order_id IS NOT NULL)", name: "delivery_stops_order_matches_kind"
     t.check_constraint "delivery_status::text <> 'not_delivered'::text OR not_delivered_reason IS NOT NULL", name: "delivery_stops_not_delivered_has_reason"
-    t.check_constraint "delivery_status::text = ANY (ARRAY['pending'::character varying, 'delivered'::character varying, 'not_delivered'::character varying, 'done'::character varying]::text[])", name: "delivery_stops_delivery_status_valid"
+    t.check_constraint "delivery_status::text = ANY (ARRAY['pending'::character varying::text, 'delivered'::character varying::text, 'not_delivered'::character varying::text, 'done'::character varying::text])", name: "delivery_stops_delivery_status_valid"
     t.check_constraint "kind::text = 'order'::text OR title IS NOT NULL", name: "delivery_stops_manual_has_title"
-    t.check_constraint "kind::text = ANY (ARRAY['order'::character varying, 'supplies_pickup'::character varying, 'purchase'::character varying, 'errand'::character varying, 'other'::character varying]::text[])", name: "delivery_stops_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['order'::character varying::text, 'supplies_pickup'::character varying::text, 'purchase'::character varying::text, 'errand'::character varying::text, 'other'::character varying::text])", name: "delivery_stops_kind_valid"
     t.check_constraint "removed_at IS NULL OR removal_kind IS NOT NULL", name: "delivery_stops_removed_has_kind"
   end
 
@@ -948,6 +1010,14 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "administration_attachments", "users"
+  add_foreign_key "assistant_conversations", "users"
+  add_foreign_key "assistant_messages", "assistant_conversations"
+  add_foreign_key "assistant_messages", "users"
+  add_foreign_key "assistant_proposals", "assistant_conversations"
+  add_foreign_key "assistant_proposals", "assistant_messages", column: "source_message_id"
+  add_foreign_key "assistant_proposals", "assistant_proposals", column: "previous_proposal_id"
+  add_foreign_key "assistant_proposals", "users"
+  add_foreign_key "assistant_proposals", "users", column: "confirmed_by_id"
   add_foreign_key "customer_payments", "customers"
   add_foreign_key "customer_payments", "users"
   add_foreign_key "customer_payments", "users", column: "voided_by_id"

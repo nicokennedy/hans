@@ -1,0 +1,45 @@
+<% entries = (conversation.messages.includes(:attachments).to_a + conversation.proposals.to_a).sort_by { |entry| [entry.created_at, entry.is_a?(AssistantProposal) ? 1 : 0, entry.id] } %>
+<% if entries.empty? %>
+  <div class="assistant-bubble assistant-bubble-bot">
+    ¡Hola! Contame qué necesitás. Por ejemplo:
+    <ul class="mb-0 mt-1">
+      <li>«Cargame 20 alfajores de almendras para Kersen Alem para mañana»</li>
+      <li>«Gasté 45 mil en nafta, pagué en efectivo»</li>
+      <li>«Kersen Brown me transfirió 150 mil»</li>
+      <li>Una foto de un ticket: «Cargame esto, lo pagué en efectivo»</li>
+    </ul>
+  </div>
+<% end %>
+<% entries.each do |entry| %>
+  <% if entry.is_a?(AssistantProposal) %>
+    <% next if entry.status == "superseded" %>
+    <%= render "admin/assistant/proposal", proposal: entry %>
+  <% elsif entry.user? %>
+    <div class="assistant-bubble assistant-bubble-user">
+      <% if entry.attachments.any? %>
+        <div class="assistant-bubble-images">
+          <% entry.attachments.each do |attachment| %>
+            <%= link_to admin_administration_attachment_path(attachment), target: "_blank", rel: "noopener" do %>
+              <img src="<%= admin_administration_attachment_path(attachment) %>" alt="Foto adjunta" loading="lazy">
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <% if entry.body.present? %><div class="assistant-bubble-text"><%= entry.body %></div><% end %>
+      <div class="assistant-bubble-time"><%= l(entry.created_at, format: "%H:%M") %></div>
+    </div>
+  <% elsif entry.error? %>
+    <div class="assistant-bubble assistant-bubble-error"><%= entry.body %></div>
+  <% else %>
+    <div class="assistant-bubble assistant-bubble-bot">
+      <div class="assistant-bubble-text"><%= simple_format(entry.body, {}, wrapper_tag: "div") %></div>
+      <div class="assistant-bubble-time"><%= l(entry.created_at, format: "%H:%M") %></div>
+    </div>
+  <% end %>
+<% end %>
+<% if conversation.busy? %>
+  <div class="assistant-bubble assistant-bubble-bot assistant-typing" role="status">
+    <span></span><span></span><span></span>
+    <span class="visually-hidden">El asistente está pensando…</span>
+  </div>
+<% end %>

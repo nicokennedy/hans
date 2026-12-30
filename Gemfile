@@ -88,3 +88,6 @@ gem "caxlsx", "~> 4.4"
 # almacenamiento en Cloudflare R2 (compatible con S3). Ver docs/TIENDA_MINORISTA.md.
 gem "image_processing", "~> 1.2"
 gem "aws-sdk-s3", "~> 1.170", require: false
+
+# Asistente HANS: API oficial de Anthropic (Claude). Ver app/services/assistant/.
+gem "anthropic", "~> 2.25"
