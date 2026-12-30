@@ -15,12 +15,49 @@ export default class extends Controller {
 
   connect() {
     this.files = []
+    this.fitViewport = this.fitViewport.bind(this)
+    this.fitViewport()
+    window.visualViewport?.addEventListener("resize", this.fitViewport)
+    window.visualViewport?.addEventListener("scroll", this.fitViewport)
+    window.addEventListener("resize", this.fitViewport)
     this.scrollToBottom()
     if (this.stateValue === "thinking") this.startPolling()
   }
 
   disconnect() {
     this.stopPolling()
+    window.visualViewport?.removeEventListener("resize", this.fitViewport)
+    window.visualViewport?.removeEventListener("scroll", this.fitViewport)
+    window.removeEventListener("resize", this.fitViewport)
+  }
+
+  // El chat ocupa exactamente el área visible. En el celular, cuando se abre el teclado, el
+  // "visual viewport" se achica (y en iOS se desplaza): seguimos su alto y su posición para que
+  // la barra de escritura quede siempre arriba del teclado y el último mensaje a la vista.
+  fitViewport() {
+    const viewport = window.visualViewport
+    const height = viewport ? viewport.height : window.innerHeight
+    const mobile = window.matchMedia("(max-width: 768px)").matches
+    const topbar = document.querySelector(".topbar-hans")
+    const offset = mobile ? (topbar?.offsetHeight || 0) : Math.max(0, this.element.getBoundingClientRect().top + window.scrollY)
+    const style = this.element.style
+    const wasAtBottom = this.isAtBottom()
+
+    style.setProperty("--assistant-vvh", `${Math.round(height)}px`)
+    style.setProperty("--assistant-offset", `${Math.round(offset)}px`)
+    style.setProperty("--assistant-vv-top", mobile && viewport ? `${Math.round(viewport.offsetTop)}px` : "0px")
+    if (wasAtBottom) this.scrollToBottom()
+  }
+
+  inputFocused() {
+    // Al abrir el teclado: esperar a que termine la animación y bajar al último mensaje.
+    setTimeout(() => { this.fitViewport(); this.scrollToBottom(true) }, 300)
+  }
+
+  isAtBottom() {
+    if (!this.hasThreadTarget) return true
+    const thread = this.threadTarget
+    return thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80
   }
 
   // --- Accesos rápidos y modificar ---------------------------------------------------------
@@ -184,6 +221,7 @@ export default class extends Controller {
 
       this.inputTarget.value = ""
       this.inputTarget.placeholder = "Escribí lo que necesitás…"
+      this.anchorUsed = true
       this.autosize()
       this.files.forEach((file) => URL.revokeObjectURL(file.url))
       this.files = []
@@ -200,7 +238,7 @@ export default class extends Controller {
   update(payload) {
     if (payload.html !== undefined) {
       this.threadTarget.innerHTML = payload.html
-      this.scrollToBottom()
+      this.scrollToBottom(true)
     }
     this.stateValue = payload.state || "idle"
     if (this.stateValue === "thinking") {
@@ -241,14 +279,21 @@ export default class extends Controller {
     }
   }
 
-  scrollToBottom() {
+  scrollToBottom(force = false) {
     if (!this.hasThreadTarget) return
-    const anchor = window.location.hash && this.threadTarget.querySelector(window.location.hash)
+    const thread = this.threadTarget
+    const anchor = !force && !this.anchorUsed && window.location.hash && thread.querySelector(window.location.hash)
     if (anchor) {
+      this.anchorUsed = true
       anchor.scrollIntoView({ block: "center" })
     } else {
-      this.threadTarget.scrollTop = this.threadTarget.scrollHeight
+      thread.scrollTop = thread.scrollHeight
     }
+    // Las fotos cargan después: al terminar, volver a bajar si seguíamos al final.
+    thread.querySelectorAll("img:not([data-scroll-bound])").forEach((img) => {
+      img.dataset.scrollBound = "1"
+      if (!img.complete) img.addEventListener("load", () => { thread.scrollTop = thread.scrollHeight }, { once: true })
+    })
   }
 
   showError(message) {

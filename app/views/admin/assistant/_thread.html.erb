@@ -29,10 +29,10 @@
       <div class="assistant-bubble-time"><%= l(entry.created_at, format: "%H:%M") %></div>
     </div>
   <% elsif entry.error? %>
-    <div class="assistant-bubble assistant-bubble-error"><%= entry.body %></div>
+    <div class="assistant-bubble assistant-bubble-error"><%= assistant_icon(:alert, size: 16) %> <%= entry.body %></div>
   <% else %>
     <div class="assistant-bubble assistant-bubble-bot">
-      <div class="assistant-bubble-text"><%= simple_format(entry.body, {}, wrapper_tag: "div") %></div>
+      <div class="assistant-bubble-text assistant-markdown"><%= assistant_markdown(entry.body) %></div>
       <div class="assistant-bubble-time"><%= l(entry.created_at, format: "%H:%M") %></div>
     </div>
   <% end %>

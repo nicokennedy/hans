@@ -23,23 +23,31 @@ module Assistant
         items = parse_items(customer)
         return if @errors.any?
 
-        order = Orders::AdminBuilder.call(
-          attributes: { customer_id: customer.id, delivery_date: delivery_date, status: "received", payment_method_selected: payment_method, customer_comment: comment },
-          items: items.map { |item| { product_id: item[:product].id, quantity: item[:quantity], unit_price_amount: item[:unit_price_amount] } },
-          user: @context.user
-        )
-        order.valid?
-        @errors.concat(order.errors.full_messages)
+        attributes = { customer_id: customer.id, delivery_date: delivery_date, status: "received", payment_method_selected: payment_method, customer_comment: comment }
+        order = build_order(attributes, items.map { |item| { product_id: item[:product].id, quantity: item[:quantity], unit_price_amount: item[:unit_price_amount] } })
         return if @errors.any?
+
+        list_rows = order.order_items.map { |item| { product_id: item.product_id, quantity: item.quantity.to_i, unit_price_cents: item.unit_price_cents_snapshot.to_i } }
+        list_total = list_rows.sum { |row| row[:quantity] * row[:unit_price_cents] }
+        agreed = agreed_total
+        return if @errors.any?
+
+        if agreed && agreed != list_total
+          rows = PriceAdjustment.call(list_rows, agreed, step: 100)
+          order = build_order(attributes, rows.map { |row| { product_id: row[:product_id], quantity: row[:quantity], unit_price_amount: row[:unit_price_cents] / 100 } })
+          return if @errors.any?
+        end
 
         reason = DeliveryDateValidator.reason(delivery_date)
         @warnings << "Para los clientes esa fecha no está disponible (#{reason}). Como administrador igual podés cargarlo." if reason
         @warnings << "La fecha de entrega ya pasó." if delivery_date < Date.current
+        restricted = order.order_items.select(&:restriction_override_at).map { |item| item.product.name }
+        @warnings << "Se carga con la excepción administrativa para: #{restricted.join(', ')} (no está habilitado para #{customer.name})." if restricted.any?
 
         total = order.order_items.sum { |item| item.quantity.to_i * item.unit_price_cents_snapshot.to_i }
         payload = {
           "customer_id" => customer.id, "delivery_date" => delivery_date.iso8601, "payment_method_selected" => payment_method,
-          "customer_comment" => comment, "total_cents" => total,
+          "customer_comment" => comment, "list_total_cents" => list_total, "total_cents" => total, "restricted_exception" => restricted.any?,
           "items" => order.order_items.map do |item|
             { "product_id" => item.product_id, "quantity" => item.quantity.to_i, "unit_price_cents" => item.unit_price_cents_snapshot.to_i, "name" => item.product.name }
           end
@@ -47,12 +55,37 @@ module Assistant
         lines = [
           line("Cliente", customer.name),
           line("Entrega", Inputs.date_label(delivery_date)),
-          *order.order_items.map { |item| line("#{item.quantity} × #{item.product.name}", "#{Inputs.pesos(item.unit_price_cents_snapshot)} c/u = #{Inputs.pesos(item.quantity.to_i * item.unit_price_cents_snapshot.to_i)}") },
-          (line("Medio de pago", Order::PAYMENT_METHOD_LABELS[payment_method]) if payment_method),
-          (line("Comentario", comment) if comment),
-          line("Total", Inputs.pesos(total))
-        ].compact
+          *order.order_items.map { |item| line("#{item.quantity} × #{item.product.name}", "#{Inputs.pesos(item.unit_price_cents_snapshot)} c/u = #{Inputs.pesos(item.quantity.to_i * item.unit_price_cents_snapshot.to_i)}") }
+        ]
+        if total != list_total
+          lines << line("Precio de lista", Inputs.pesos(list_total))
+          lines << line(total < list_total ? "Ajuste acordado (descuento)" : "Ajuste acordado (recargo)", "#{total < list_total ? '−' : '+'}#{Inputs.pesos((total - list_total).abs)}")
+        end
+        lines << line("Medio de pago", Order::PAYMENT_METHOD_LABELS[payment_method]) if payment_method
+        lines << line("Comentario", comment) if comment
+        lines << line("Total", Inputs.pesos(total))
         [payload, { "title" => "Pedido mayorista para #{customer.name}", "lines" => lines }]
+      end
+
+      def build_order(attributes, items)
+        order = Orders::AdminBuilder.call(attributes: attributes, items: items, user: @context.user, allow_restricted_exception: restricted_exception?)
+        order.valid?
+        @errors.concat(order.errors.full_messages)
+        order
+      end
+
+      # La excepción administrativa del formulario manual: solo si el usuario la pide expresamente.
+      def restricted_exception?
+        input["excepcion_producto_no_habilitado"] == true
+      end
+
+      def agreed_total
+        return nil if input["total_acordado"].blank?
+
+        cents = Inputs.positive_cents(input["total_acordado"])
+        @errors << "El total acordado no es un importe válido." if cents.nil?
+        @errors << "En pedidos mayoristas los precios van en pesos enteros: el total acordado no puede tener centavos." if cents && (cents % 100).nonzero?
+        cents
       end
 
       def parse_payment_method
@@ -85,8 +118,8 @@ module Assistant
           end
           @errors << "#{label} (#{product.name}): está inactivo." unless product.active?
           @errors << "#{label} (#{product.name}): la cantidad tiene que ser un número entero mayor a cero." if quantity.nil?
-          if customer && !product.available_to?(customer)
-            @errors << "#{product.name} no está habilitado para #{customer.name}. Avisale al usuario: solo se puede cargar desde el formulario de pedidos con la excepción administrativa."
+          if customer && !product.available_to?(customer) && !restricted_exception?
+            @errors << "#{product.name} no está habilitado para #{customer.name}. Preguntale al usuario si quiere cargarlo igual con la excepción administrativa (excepcion_producto_no_habilitado: true)."
           end
           price = row["precio_unitario"].present? ? Inputs.non_negative_cents(row["precio_unitario"]) : nil
           @errors << "#{label} (#{product.name}): el precio unitario no es válido." if row["precio_unitario"].present? && price.nil?

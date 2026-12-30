@@ -6,7 +6,7 @@
 # Historial: cada corrección crea una propuesta nueva con previous_proposal apuntando a la anterior
 # (que queda "superseded"), así se conserva qué se propuso, qué se corrigió y qué se confirmó.
 class AssistantProposal < ApplicationRecord
-  KINDS = %w[wholesale_order retail_order expense purchase customer_payment].freeze
+  KINDS = %w[wholesale_order retail_order expense purchase customer_payment retail_payment supplier_payment].freeze
   STATUSES = %w[pending confirmed canceled superseded failed].freeze
 
   KIND_LABELS = {
@@ -14,7 +14,9 @@ class AssistantProposal < ApplicationRecord
     "retail_order" => "Pedido minorista",
     "expense" => "Gasto",
     "purchase" => "Compra de mercadería",
-    "customer_payment" => "Cobro de cliente"
+    "customer_payment" => "Cobro de cliente",
+    "retail_payment" => "Cobro de pedido minorista",
+    "supplier_payment" => "Pago a proveedor"
   }.freeze
 
   STATUS_LABELS = {

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_31_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "plpgsql"
@@ -116,7 +116,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_30_120000) do
     t.index ["source_message_id"], name: "index_assistant_proposals_on_source_message_id"
     t.index ["status", "created_at"], name: "index_assistant_proposals_on_status_and_created_at"
     t.index ["user_id"], name: "index_assistant_proposals_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['wholesale_order'::character varying, 'retail_order'::character varying, 'expense'::character varying, 'purchase'::character varying, 'customer_payment'::character varying]::text[])", name: "assistant_proposals_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['wholesale_order'::character varying, 'retail_order'::character varying, 'expense'::character varying, 'purchase'::character varying, 'customer_payment'::character varying, 'retail_payment'::character varying, 'supplier_payment'::character varying]::text[])", name: "assistant_proposals_kind_valid"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'confirmed'::character varying, 'canceled'::character varying, 'superseded'::character varying, 'failed'::character varying]::text[])", name: "assistant_proposals_status_valid"
   end
 

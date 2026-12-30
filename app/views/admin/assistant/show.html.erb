@@ -6,18 +6,16 @@
      data-assistant-chat-state-value="<%= @conversation.busy? ? 'thinking' : @conversation.state %>"
      data-assistant-chat-max-images-value="<%= Assistant::Config::MAX_IMAGES_PER_MESSAGE %>"
      <% end %>>
-  <div class="assistant-header">
+  <header class="assistant-header">
+    <span class="assistant-avatar" aria-hidden="true">H</span>
     <div class="assistant-title">
-      <span class="assistant-avatar" aria-hidden="true">H</span>
-      <div>
-        <h1 class="h5 fw-bold mb-0">Asistente HANS</h1>
-        <div class="small text-muted"><%= @conversation ? @conversation.display_title : "Pedidos, gastos, cobros y consultas" %></div>
-      </div>
+      <h1>Asistente HANS</h1>
+      <% if @conversation %><div class="assistant-subtitle"><%= @conversation.display_title %></div><% end %>
     </div>
-    <div class="assistant-header-actions">
+    <nav class="assistant-header-actions" aria-label="Conversaciones">
       <% if @conversations.size > 1 %>
         <details class="assistant-conversations">
-          <summary class="btn btn-sm btn-outline-dark">Anteriores</summary>
+          <summary class="assistant-head-btn" title="Conversaciones anteriores" aria-label="Conversaciones anteriores"><%= assistant_icon(:list) %></summary>
           <div class="assistant-conversations-menu">
             <% @conversations.each do |conversation| %>
               <%= link_to conversation.display_title, admin_assistant_conversation_path(conversation), class: "assistant-conversation-link#{' active' if conversation == @conversation}" %>
@@ -25,10 +23,10 @@
           </div>
         </details>
       <% end %>
-      <%= link_to "Historial", admin_assistant_history_path, class: "btn btn-sm btn-outline-dark" %>
-      <%= button_to "Nueva conversación", admin_assistant_conversations_path, class: "btn btn-sm btn-dark", form_class: "d-inline" %>
-    </div>
-  </div>
+      <%= link_to admin_assistant_history_path, class: "assistant-head-btn", title: "Historial de operaciones", aria: { label: "Historial de operaciones" } do %><%= assistant_icon(:history) %><% end %>
+      <%= button_to admin_assistant_conversations_path, class: "assistant-head-btn assistant-head-btn-primary", form_class: "d-inline", title: "Nueva conversación", aria: { label: "Nueva conversación" } do %><%= assistant_icon(:plus) %><% end %>
+    </nav>
+  </header>
 
   <% if @conversation %>
     <div class="assistant-thread" data-assistant-chat-target="thread" aria-live="polite">
@@ -37,30 +35,30 @@
 
     <div class="assistant-composer">
       <div class="assistant-quick-actions" role="group" aria-label="Accesos rápidos">
-        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Cargame un pedido para ">🧁 Nuevo pedido</button>
-        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Registrá un gasto: ">🧾 Registrar gasto</button>
-        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Registrá un cobro: ">💵 Registrar cobro</button>
-        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="¿Cuánto me debe ">📊 Consultar saldo</button>
+        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Cargame un pedido para "><%= assistant_icon(:cart, size: 16) %>Nuevo pedido</button>
+        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Registrá un gasto: "><%= assistant_icon(:receipt, size: 16) %>Registrar gasto</button>
+        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="Registrá un cobro: "><%= assistant_icon(:cash, size: 16) %>Registrar cobro</button>
+        <button type="button" class="assistant-chip" data-action="assistant-chat#quick" data-text="¿Cuánto me debe "><%= assistant_icon(:chart, size: 16) %>Consultar saldo</button>
       </div>
 
       <div class="assistant-previews" data-assistant-chat-target="previews"></div>
-      <div class="assistant-error alert alert-danger py-2 px-3 mb-2 d-none" data-assistant-chat-target="error" role="alert"></div>
+      <div class="assistant-error d-none" data-assistant-chat-target="error" role="alert"></div>
 
       <form class="assistant-form" data-assistant-chat-target="form" data-action="submit->assistant-chat#send">
         <input type="file" accept="image/*" capture="environment" class="d-none" data-assistant-chat-target="camera" data-action="change->assistant-chat#addFiles">
         <input type="file" accept="image/*" multiple class="d-none" data-assistant-chat-target="gallery" data-action="change->assistant-chat#addFiles">
-        <button type="button" class="assistant-icon-btn" title="Sacar foto" aria-label="Sacar foto" data-action="assistant-chat#openCamera">📷</button>
-        <button type="button" class="assistant-icon-btn" title="Adjuntar de la galería" aria-label="Adjuntar imagen" data-action="assistant-chat#openGallery">🖼️</button>
-        <textarea class="form-control assistant-input" rows="1" maxlength="<%= Assistant::Config::MAX_MESSAGE_CHARS %>"
-                  placeholder="Escribí lo que necesitás… (ej. «Kersen Brown me transfirió 150 mil»)"
-                  data-assistant-chat-target="input" data-action="keydown->assistant-chat#keydown input->assistant-chat#autosize"></textarea>
-        <button type="submit" class="btn btn-dark assistant-send" data-assistant-chat-target="submit" aria-label="Enviar">Enviar</button>
+        <button type="button" class="assistant-icon-btn" title="Sacar foto" aria-label="Sacar foto" data-action="assistant-chat#openCamera"><%= assistant_icon(:camera, size: 20) %></button>
+        <button type="button" class="assistant-icon-btn" title="Adjuntar de la galería" aria-label="Adjuntar imagen" data-action="assistant-chat#openGallery"><%= assistant_icon(:image, size: 20) %></button>
+        <textarea class="assistant-input" rows="1" maxlength="<%= Assistant::Config::MAX_MESSAGE_CHARS %>" enterkeyhint="send"
+                  placeholder="Escribí lo que necesitás…" aria-label="Mensaje para el asistente"
+                  data-assistant-chat-target="input" data-action="keydown->assistant-chat#keydown input->assistant-chat#autosize focus->assistant-chat#inputFocused"></textarea>
+        <button type="submit" class="assistant-send" data-assistant-chat-target="submit" title="Enviar" aria-label="Enviar"><%= assistant_icon(:send, size: 20) %></button>
       </form>
-      <div class="assistant-footnote">Nada se registra hasta que tocás <strong>Confirmar</strong>.</div>
+      <div class="assistant-footnote"><%= assistant_icon(:lock, size: 12) %><span>Nada se registra hasta que tocás <strong>Confirmar</strong>.</span></div>
     </div>
   <% else %>
     <div class="assistant-empty product-card text-center">
-      <p class="mb-3">Escribile al asistente para cargar pedidos, gastos y cobros, o para consultar saldos. Siempre te muestra un resumen y no registra nada hasta que confirmás.</p>
+      <p class="mb-3">Escribile al asistente para cargar pedidos, gastos y cobros, o para consultar saldos y ventas. Siempre te muestra un resumen y no registra nada hasta que confirmás.</p>
       <%= button_to "Empezar una conversación", admin_assistant_conversations_path, class: "btn btn-dark" %>
     </div>
   <% end %>

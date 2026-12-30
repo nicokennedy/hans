@@ -6,14 +6,14 @@
   <div class="assistant-proposal-title"><%= proposal.summary["title"] %></div>
   <dl class="assistant-proposal-lines">
     <% proposal.summary_lines.each do |entry| %>
-      <div class="<%= 'assistant-proposal-total' if %w[Total Importe].include?(entry['label']) %>">
+      <div class="<%= 'assistant-proposal-total' if entry['label'] == 'Total' %><%= 'assistant-proposal-sub' if entry['sub'] %>">
         <dt><%= entry["label"] %></dt>
         <dd><%= entry["value"] %></dd>
       </div>
     <% end %>
   </dl>
   <% proposal.summary_warnings.each do |warning| %>
-    <div class="assistant-proposal-warning">⚠️ <%= warning %></div>
+    <div class="assistant-proposal-warning"><%= assistant_icon(:alert, size: 15) %> <%= warning %></div>
   <% end %>
 
   <% if proposal.pending? %>
@@ -27,7 +27,7 @@
   <% elsif proposal.confirmed? %>
     <% path = Assistant::ProposalPresenter.result_path(proposal) %>
     <div class="assistant-proposal-result">
-      ✅ Registrado: <%= path ? link_to(Assistant::ProposalPresenter.result_label(proposal), path) : Assistant::ProposalPresenter.result_label(proposal) %>
+      <%= assistant_icon(:check, size: 16) %> Registrado: <%= path ? link_to(Assistant::ProposalPresenter.result_label(proposal), path) : Assistant::ProposalPresenter.result_label(proposal) %>
     </div>
   <% elsif proposal.status == "failed" %>
     <div class="assistant-proposal-result text-danger">No se registró: <%= proposal.error_message %></div>

@@ -43,7 +43,7 @@ module Assistant
           (line("Referencia", reference) if reference),
           *distribution.allocations.map do |order_id, cents|
             order = by_id[order_id]
-            line("Se aplica a #{order.number} (entrega #{order.delivery_date&.strftime('%d/%m')})", "#{Inputs.pesos(cents)} de #{Inputs.pesos(order.balance_due_cents)}")
+            line("Pedido entrega #{order.delivery_date&.strftime('%d/%m')}", "#{Inputs.pesos(cents)} de #{Inputs.pesos(order.balance_due_cents)}")
           end,
           (line("Queda como saldo a favor", Inputs.pesos(distribution.unapplied_cents)) if distribution.unapplied_cents.positive?),
           line("Saldo de cuenta antes", Inputs.pesos(balance_before)),

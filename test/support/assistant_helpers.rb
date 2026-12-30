@@ -97,6 +97,27 @@ module AssistantHelpers
     order.reload
   end
 
+  # Caja Mix como la del caso real: Caja x 14 ($14.000) y Caja x 8 ($8.000), con sabores.
+  def create_mix(published: true)
+    category = RetailCategory.create!(name: "Cajitas #{rand(1_000_000)}", active: true)
+    RetailProduct.create!(
+      name: "Mix de alfajores #{rand(1_000_000)}", retail_category: category, active: published, customizable_content: true,
+      variants_attributes: [
+        { name: "Caja x 14", position: 1, price: "14.000", content_units: 14 },
+        { name: "Caja x 8", position: 2, price: "8.000", content_units: 8 }
+      ],
+      flavors_attributes: [{ name: "Almendras con dulce de leche", position: 1 }, { name: "Pistacho", position: 2 }, { name: "Maicena", position: 3 }]
+    ).reload
+  end
+
+  def mix_variant(mix, units)
+    mix.variants.find { |variant| variant.content_units == units }
+  end
+
+  def mix_flavor(mix, name)
+    mix.flavors.find { |flavor| flavor.name.start_with?(name) }
+  end
+
   # Huella de lo que una propuesta pendiente NO debe tocar.
   def business_snapshot
     [Order.count, OrderItem.count, RetailOrder.count, Expense.count, Purchase.count, Obligation.count, OutgoingPayment.count,

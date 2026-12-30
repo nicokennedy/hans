@@ -178,4 +178,26 @@ class Admin::AssistantTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", admin_customer_account_path(@kersen_brown)
     end
   end
+
+  test "las respuestas se ven con formato (tablas, negritas, enlaces) y sin HTML ajeno" do
+    enable_assistant do
+      AssistantMessage.create!(conversation: @conversation, role: "assistant",
+                               body: "**Saldo: $240.000**\n\n| Pedido | Saldo |\n|---|---:|\n| [26/12](/admin/orders/1) | $240.000 |\n\n<script>alert(1)</script>")
+      get admin_assistant_conversation_path(@conversation)
+      assert_select ".assistant-markdown strong", text: "Saldo: $240.000"
+      assert_select ".assistant-markdown table.assistant-table td.num", text: "$240.000"
+      assert_select ".assistant-markdown a[href='/admin/orders/1']"
+      assert_select ".assistant-markdown script", count: 0
+    end
+  end
+
+  test "encabezado compacto, accesos rápidos con íconos y la aclaración de confirmación" do
+    enable_assistant do
+      get admin_assistant_conversation_path(@conversation)
+      assert_select ".assistant-chip svg", 4
+      assert_select ".assistant-head-btn", minimum: 2
+      assert_select ".assistant-footnote", text: /Nada se registra hasta que tocás Confirmar/
+      assert_no_match(/[\u{1F300}-\u{1FAFF}]/, css_select(".assistant-page").to_s, "sin emojis")
+    end
+  end
 end

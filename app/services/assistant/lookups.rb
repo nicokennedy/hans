@@ -15,7 +15,7 @@ module Assistant
       {
         consulta: text,
         resultados: customers.map do |customer|
-          { cliente_id: customer.id, nombre: customer.name, activo: customer.active?, contacto: customer.contact_name.presence }.compact
+          { cliente_id: customer.id, nombre: customer.name, activo: customer.active?, contacto: customer.contact_name.presence, enlace: routes.admin_customer_path(customer) }.compact
         end,
         nota: customers.empty? ? "No hay clientes con ese nombre. No lo inventes: pedile al usuario que lo aclare." : nil
       }.compact
@@ -49,7 +49,7 @@ module Assistant
       terms = Customer.normalize_search(query).split.uniq.first(6)
       return { error: "Indicá qué producto buscar." } if terms.empty?
 
-      scope = RetailProductVariant.joins(:retail_product).includes(:product, retail_product: :product)
+      scope = RetailProductVariant.joins(:retail_product).includes(:product, retail_product: [:product, :flavors])
       terms.each do |term|
         pattern = "%#{RetailProduct.sanitize_sql_like(term)}%"
         scope = scope.where("#{folded('retail_products.name')} LIKE :p OR #{folded('retail_product_variants.name')} LIKE :p", p: pattern)
@@ -63,7 +63,11 @@ module Assistant
             variante_id: variant.id,
             nombre: variant.full_name,
             precio_unitario: variant.price_cents ? Inputs.pesos(variant.price_cents) : "sin precio cargado",
-            caja_con_sabores_a_elegir: variant.customizable? || nil
+            caja_con_sabores_a_elegir: variant.customizable? || nil,
+            capacidad_de_la_caja: (variant.content_units if variant.customizable?),
+            sabores_disponibles: (variant.retail_product.active_flavors.map { |flavor| { sabor_id: flavor.id, nombre: flavor.name } } if variant.customizable?),
+            stock: (variant.stock_quantity unless variant.stock_quantity.nil?),
+            publicado_en_la_tienda: (false unless variant.retail_product.active?)
           }.compact
         end,
         nota: variants.empty? ? "No hay productos de la tienda con ese nombre." : nil
@@ -82,6 +86,7 @@ module Assistant
         saldo_a_favor_disponible: Inputs.pesos(summary.credit_cents),
         saldo_de_cuenta_corriente: Inputs.pesos(summary.account_balance_cents),
         explicacion: "saldo de cuenta corriente = pendiente de pedidos - saldo a favor (positivo: el cliente debe)",
+        enlace_cuenta: routes.admin_customer_account_path(customer),
         pedidos_con_saldo: pending.map { |order| order_row(order) }
       }
     end
@@ -131,13 +136,27 @@ module Assistant
         saldo: Inputs.pesos(order.balance_due_cents), estado_de_pago: order.payment_status_label
       }
       row[:cliente] = order.customer&.name if with_customer
+      row[:enlace] = routes.admin_order_path(order)
       row
+    end
+
+    def delivery_zones
+      zones = RetailDeliveryZone.active.ordered.to_a
+      {
+        zonas: zones.map { |zone| { zona_envio_id: zone.id, nombre: zone.name, cobertura: zone.coverage.presence, precio: zone.price_cents ? Inputs.pesos(zone.price_cents) : "a convenir" }.compact },
+        nota: zones.empty? ? "No hay zonas de envío cargadas: usá costo_envio con el importe que diga el usuario." : nil
+      }.compact
+    end
+
+    def routes
+      Rails.application.routes.url_helpers
     end
 
     def retail_order_row(order)
       {
         numero: order.number, comprador: order.buyer_name, fecha_entrega: order.delivery_date&.iso8601, estado: order.status_label,
-        total: Inputs.pesos(order.total_cents), pagado: Inputs.pesos(order.amount_paid_cents), saldo: Inputs.pesos(order.balance_cents)
+        total: Inputs.pesos(order.total_cents), pagado: Inputs.pesos(order.amount_paid_cents), saldo: Inputs.pesos(order.balance_cents),
+        pedido_minorista_id: order.id, enlace: routes.admin_retail_order_path(order)
       }
     end
 

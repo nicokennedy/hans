@@ -1390,71 +1390,114 @@ body.with-sidebar .app-content {
 }
 
 // --- Asistente HANS (chat) ---------------------------------------------------
-// Pantalla completa en el celular (barra de escritura fija abajo) y columna centrada en la
-// computadora. Usa la paleta de HANS (crema, naranja, aqua) y las tarjetas de siempre.
+// El chat ocupa todo el alto disponible: encabezado de una línea, conversación con su propio
+// scroll y barra de escritura fija abajo. En el celular la altura sigue al "visual viewport"
+// (variables que pone assistant_chat_controller.js) para que el teclado no tape el campo.
+body:has(.assistant-page) .app-content > .container:first-child:not(:has(.alert)) {
+  display: none;
+}
+
 .assistant-page {
+  --assistant-line: #ece7de;
   display: flex;
   flex-direction: column;
   max-width: 860px;
   margin: 0 auto;
-  height: calc(100dvh - 70px);
-  padding: 0 12px 8px;
+  height: calc(var(--assistant-vvh, 100dvh) - var(--assistant-offset, 0px));
+  padding: 0 12px;
+}
+
+.assistant-svg {
+  flex: none;
+  vertical-align: -0.2em;
 }
 
 .assistant-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 0 12px;
-  border-bottom: 1px solid #ece7de;
-}
-
-.assistant-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-
-  .small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 52vw;
-  }
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--assistant-line);
+  flex: none;
 }
 
 .assistant-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--hans-orange);
   color: #fff;
   font-weight: 800;
+  font-size: 14px;
   flex: none;
+}
+
+.assistant-title {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.15;
+
+  h1 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0;
+  }
+}
+
+.assistant-subtitle {
+  font-size: 12px;
+  color: #6b6b6b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .assistant-header-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
+  flex: none;
+}
+
+.assistant-head-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--assistant-line);
+  background: #fff;
+  color: var(--hans-dark);
+  padding: 0;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    border-color: var(--hans-orange);
+    color: var(--hans-dark);
+  }
+}
+
+.assistant-head-btn-primary {
+  background: var(--hans-orange);
+  border-color: var(--hans-orange);
+  color: #fff;
+
+  &:hover {
+    color: #fff;
+  }
 }
 
 .assistant-conversations {
   position: relative;
-
-  summary {
-    list-style: none;
-  }
-
-  summary::-webkit-details-marker {
-    display: none;
-  }
 }
 
 .assistant-conversations-menu {
@@ -1467,7 +1510,7 @@ body.with-sidebar .app-content {
   margin-top: 6px;
   padding: 6px;
   background: #fff;
-  border: 1px solid #ece7de;
+  border: 1px solid var(--assistant-line);
   border-radius: 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
@@ -1476,7 +1519,7 @@ body.with-sidebar .app-content {
   display: block;
   padding: 8px 10px;
   border-radius: 10px;
-  color: #2b2b2b;
+  color: var(--hans-dark);
   text-decoration: none;
   font-size: 14px;
   overflow: hidden;
@@ -1491,34 +1534,34 @@ body.with-sidebar .app-content {
 
 .assistant-thread {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 2px;
+  padding: 12px 2px;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .assistant-bubble {
-  max-width: 86%;
-  padding: 10px 14px;
+  max-width: 88%;
+  padding: 9px 13px;
   border-radius: 18px;
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.42;
   overflow-wrap: anywhere;
 
-  ul {
-    padding-left: 18px;
+  ul,
+  ol {
+    padding-left: 20px;
+    margin: 4px 0;
   }
-}
-
-.assistant-bubble-text div + div {
-  margin-top: 6px;
 }
 
 .assistant-bubble-user {
   align-self: flex-end;
-  background: #2b2b2b;
+  background: var(--hans-dark);
   color: #fff;
   border-bottom-right-radius: 6px;
 
@@ -1530,7 +1573,7 @@ body.with-sidebar .app-content {
 .assistant-bubble-bot {
   align-self: flex-start;
   background: #fff;
-  border: 1px solid #ece7de;
+  border: 1px solid var(--assistant-line);
   border-bottom-left-radius: 6px;
 }
 
@@ -1541,8 +1584,90 @@ body.with-sidebar .app-content {
   color: #8a2c0d;
 }
 
+.assistant-markdown {
+  p {
+    margin: 0 0 6px;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h3,
+  h4 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 8px 0 4px;
+  }
+
+  h3:first-child,
+  h4:first-child {
+    margin-top: 0;
+  }
+
+  strong {
+    font-weight: 800;
+  }
+
+  a {
+    color: var(--hans-dark);
+    text-decoration-color: var(--hans-orange);
+    text-underline-offset: 2px;
+    font-weight: 600;
+  }
+
+  code {
+    color: inherit;
+    background: var(--hans-cream);
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+}
+
+// Tablas: con scroll horizontal propio en el celular, números alineados a la derecha y la fila
+// de totales destacada.
+.assistant-table-wrap {
+  overflow-x: auto;
+  margin: 6px -4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.assistant-table {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 100%;
+
+  th,
+  td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--assistant-line);
+    vertical-align: top;
+  }
+
+  th {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #6b6b6b;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .assistant-table-total td {
+    font-weight: 800;
+    border-bottom: none;
+    background: var(--hans-cream);
+  }
+}
+
 .assistant-bubble-time {
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: 11px;
   opacity: 0.55;
   text-align: right;
@@ -1555,8 +1680,8 @@ body.with-sidebar .app-content {
   margin-bottom: 6px;
 
   img {
-    width: 110px;
-    height: 110px;
+    width: 96px;
+    height: 96px;
     object-fit: cover;
     border-radius: 12px;
     background: #fff;
@@ -1590,8 +1715,8 @@ body.with-sidebar .app-content {
   background: #fff;
   border: 2px solid var(--hans-orange-light);
   border-radius: 18px;
-  padding: 14px 16px;
-  scroll-margin-top: 80px;
+  padding: 12px 14px;
+  scroll-margin-top: 16px;
 
   &.assistant-proposal-pending { border-color: var(--hans-orange); }
   &.assistant-proposal-confirmed { border-color: var(--hans-aqua); }
@@ -1622,8 +1747,8 @@ body.with-sidebar .app-content {
 
 .assistant-proposal-title {
   font-weight: 800;
-  font-size: 17px;
-  margin-bottom: 8px;
+  font-size: 16px;
+  margin-bottom: 6px;
 }
 
 .assistant-proposal-lines {
@@ -1634,7 +1759,7 @@ body.with-sidebar .app-content {
     justify-content: space-between;
     gap: 12px;
     padding: 5px 0;
-    border-bottom: 1px dashed #ece7de;
+    border-bottom: 1px dashed var(--assistant-line);
   }
 
   dt {
@@ -1646,12 +1771,38 @@ body.with-sidebar .app-content {
     margin: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: pre-line;
   }
 
   .assistant-proposal-total {
     font-weight: 800;
-    font-size: 16px;
+    font-size: 17px;
     border-bottom: none;
+    background: var(--hans-cream);
+    margin: 4px -8px 0;
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  .assistant-proposal-sub {
+    display: block;
+    font-size: 13px;
+    color: #6b6b6b;
+    padding: 2px 0 6px 12px;
+
+    dt {
+      font-weight: 700;
+      display: inline;
+    }
+
+    dt::after {
+      content: ": ";
+    }
+
+    dd {
+      display: inline;
+      text-align: left;
+    }
   }
 }
 
@@ -1680,8 +1831,9 @@ body.with-sidebar .app-content {
 }
 
 .assistant-composer {
-  border-top: 1px solid #ece7de;
-  padding-top: 8px;
+  flex: none;
+  border-top: 1px solid var(--assistant-line);
+  padding: 6px 0 calc(4px + env(safe-area-inset-bottom));
   background: #f7f4ef;
 }
 
@@ -1689,21 +1841,40 @@ body.with-sidebar .app-content {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
   scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .assistant-chip {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--hans-orange-light);
   background: #fff;
+  color: var(--hans-dark);
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 14px;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
 
-  &:hover {
+  .assistant-svg {
+    color: var(--hans-orange);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:active {
     border-color: var(--hans-orange);
+    background: var(--hans-cream);
+    color: var(--hans-dark);
+    outline: none;
   }
 }
 
@@ -1713,7 +1884,7 @@ body.with-sidebar .app-content {
   flex-wrap: wrap;
 
   &:not(:empty) {
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
 }
 
@@ -1721,11 +1892,11 @@ body.with-sidebar .app-content {
   position: relative;
 
   img {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
     object-fit: cover;
     border-radius: 12px;
-    border: 1px solid #ece7de;
+    border: 1px solid var(--assistant-line);
   }
 
   button {
@@ -1736,7 +1907,7 @@ body.with-sidebar .app-content {
     height: 22px;
     border-radius: 50%;
     border: none;
-    background: #2b2b2b;
+    background: var(--hans-dark);
     color: #fff;
     font-size: 14px;
     line-height: 22px;
@@ -1744,41 +1915,77 @@ body.with-sidebar .app-content {
   }
 }
 
+.assistant-error {
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff1ec;
+  color: #8a2c0d;
+  font-size: 14px;
+}
+
 .assistant-form {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
 }
 
-.assistant-icon-btn {
+.assistant-icon-btn,
+.assistant-send {
   flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid #e3ddd3;
-  background: #fff;
-  font-size: 18px;
-}
-
-.assistant-input {
-  resize: none;
-  border-radius: 20px;
-  min-height: 42px;
-  max-height: 160px;
-  font-size: 16px; // 16px evita el zoom automático de iOS al enfocar
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--hans-dark);
+  border-radius: 12px;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .assistant-send {
-  flex: none;
+  width: 42px;
+  border-radius: 50%;
+  background: var(--hans-orange);
+  color: #fff;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.assistant-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 1px solid #e3ddd3;
   border-radius: 20px;
-  height: 42px;
+  background: #fff;
+  padding: 9px 14px;
+  min-height: 40px;
+  max-height: 160px;
+  line-height: 1.35;
+  font-size: 16px; // 16px evita el zoom automático de iOS al enfocar
+  color: var(--hans-dark);
+
+  &:focus {
+    outline: none;
+    border-color: var(--hans-orange);
+    box-shadow: 0 0 0 3px rgba(255, 155, 95, 0.18);
+  }
 }
 
 .assistant-footnote {
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11.5px;
   color: #6b6b6b;
-  text-align: center;
-  padding-top: 4px;
+  padding-top: 3px;
 }
 
 .assistant-empty {
@@ -1811,20 +2018,24 @@ body.with-sidebar .app-content {
 }
 
 @media (max-width: 768px) {
-  .assistant-page {
-    height: calc(100dvh - 62px);
-    padding: 0 8px 6px;
+  // En el celular el chat se fija al área visible (debajo de la barra superior) y sigue al
+  // teclado: la barra de escritura siempre queda a la vista.
+  body:has(.assistant-page) {
+    overflow: hidden;
   }
 
-  .assistant-header-actions .btn {
-    padding: 4px 8px;
+  .assistant-page {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(var(--assistant-vv-top, 0px) + var(--assistant-offset, 56px));
+    height: calc(var(--assistant-vvh, 100dvh) - var(--assistant-offset, 56px));
+    padding: 0 8px;
+    z-index: 5;
+    background: #f7f4ef;
   }
 
   .assistant-bubble {
-    max-width: 92%;
-  }
-
-  .assistant-send {
-    padding: 0 12px;
+    max-width: 94%;
   }
 }

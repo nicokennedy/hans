@@ -9,7 +9,9 @@ module Assistant
       "retail_order" => "Assistant::Proposals::RetailOrder",
       "expense" => "Assistant::Proposals::Expense",
       "purchase" => "Assistant::Proposals::Purchase",
-      "customer_payment" => "Assistant::Proposals::CustomerPayment"
+      "customer_payment" => "Assistant::Proposals::CustomerPayment",
+      "retail_payment" => "Assistant::Proposals::RetailPayment",
+      "supplier_payment" => "Assistant::Proposals::SupplierPayment"
     }.freeze
 
     Result = Struct.new(:proposal, :errors, keyword_init: true) do
@@ -33,8 +35,11 @@ module Assistant
       end
 
       def call
+        merge_with_corrected_proposal
         payload, summary = validate
         return Result.new(errors: @errors.uniq) if @errors.any?
+
+        payload = payload.merge("_input" => @input.except("corrige_propuesta_id"))
 
         proposal = nil
         AssistantProposal.transaction do
@@ -59,6 +64,22 @@ module Assistant
 
       def kind
         raise NotImplementedError
+      end
+
+      # Una corrección conserva todo lo que ya se había dicho: se parte de los datos de la propuesta
+      # anterior y solo se reemplazan los campos que llegan ahora (una lista, como items, se
+      # reemplaza entera). Así el modelo puede mandar únicamente el cambio.
+      def merge_with_corrected_proposal
+        id = Inputs.id(input["corrige_propuesta_id"])
+        return unless id
+
+        previous = @context.conversation.proposals.find_by(id: id)
+        return unless previous&.pending? && previous.kind == kind
+
+        base = previous.payload["_input"].is_a?(Hash) ? previous.payload["_input"] : {}
+        changes = input.reject { |_, value| value.nil? || value == "" }
+        @input = base.merge(changes)
+        @input.delete("total_acordado") if changes["mantener_precio_de_lista"] == true
       end
 
       # Si el asistente indica que corrige una propuesta anterior, esa queda reemplazada (se

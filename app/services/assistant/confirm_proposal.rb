@@ -67,6 +67,8 @@ module Assistant
       when "expense" then expense(payload, proposal)
       when "purchase" then purchase(payload, proposal)
       when "customer_payment" then customer_payment(payload, proposal)
+      when "retail_payment" then retail_payment(payload, proposal)
+      when "supplier_payment" then supplier_payment(payload, proposal)
       else raise Failure, "Tipo de operación desconocido."
       end
     end
@@ -78,36 +80,66 @@ module Assistant
           payment_method_selected: payload["payment_method_selected"], customer_comment: payload["customer_comment"]
         },
         items: payload["items"].map { |item| { product_id: item["product_id"], quantity: item["quantity"], unit_price_amount: item["unit_price_cents"].to_i / 100 } },
-        user: @user
+        user: @user, allow_restricted_exception: payload["restricted_exception"] == true
       )
       raise Failure, order.errors.full_messages.join(" ") if order.errors.any?
 
       order.save!
+      raise Failure, "El total calculado al registrar (#{Inputs.pesos(order.reload.total_cents)}) no coincide con el de la propuesta (#{Inputs.pesos(payload['total_cents'])}). No se registró; pedile al asistente que lo arme de nuevo." if order.reload.total_cents != payload["total_cents"]
+
       ["Order", order.id]
     end
 
     def retail_order(payload, proposal)
       items = payload["items"].map do |item|
         price = CustomerAccounts::Money.format_pesos(item["unit_price_cents"])
-        if item["product_id"]
+        case item["kind"]
+        when "box"
+          { "kind" => "box", "retail_product_variant_id" => item["variant_id"].to_s, "quantity" => item["quantity"].to_s, "unit_price" => price,
+            "composition" => item["composition"].to_h.transform_values(&:to_s) }
+        when "product"
           { "kind" => "product", "product_id" => item["product_id"].to_s, "quantity" => item["quantity"].to_s, "unit_price" => price }
         else
-          { "kind" => "manual", "description" => item["name"], "quantity" => item["quantity"].to_s, "unit_price" => price }
+          { "kind" => "manual", "description" => item["description"] || item["name"], "quantity" => item["quantity"].to_s, "unit_price" => price }
         end
       end
-      result = Retail::SaveOrder.call(
-        order: ::RetailOrder.new,
-        attributes: {
-          buyer_name: payload["buyer_name"], buyer_phone: payload["buyer_phone"], delivery_date: payload["delivery_date"],
-          delivery_kind: payload["delivery_kind"], address: payload["address"], notes: payload["notes"],
-          planned_payment_method: payload["planned_payment_method"],
-          shipping: payload["shipping_cents"].to_i.positive? ? CustomerAccounts::Money.format_pesos(payload["shipping_cents"]) : ""
-        },
-        items: items, user: @user, request_token: "assistant-#{proposal.idempotency_key}"
+      attributes = {
+        buyer_name: payload["buyer_name"], buyer_phone: payload["buyer_phone"], buyer_email: payload["buyer_email"],
+        delivery_date: payload["delivery_date"], delivery_kind: payload["delivery_kind"], delivery_time_note: payload["delivery_time_note"],
+        address: payload["address"], notes: payload["notes"], planned_payment_method: payload["planned_payment_method"],
+        shipping: payload["delivery_kind"] == "delivery" ? CustomerAccounts::Money.format_pesos(payload["shipping_cents"].to_i) : ""
+      }
+      attributes[:delivery_zone_id] = payload["delivery_zone_id"].to_s if payload["delivery_zone_id"]
+      result = Retail::SaveOrder.call(order: ::RetailOrder.new, attributes: attributes, items: items, user: @user, request_token: "assistant-#{proposal.idempotency_key}")
+      raise Failure, result.errors.join(" ") unless result.ok?
+      raise Failure, "El total calculado al registrar (#{Inputs.pesos(result.record.total_cents)}) no coincide con el de la propuesta (#{Inputs.pesos(payload['total_cents'])}). No se registró; pedile al asistente que lo arme de nuevo." if result.record.total_cents != payload["total_cents"]
+
+      ["RetailOrder", result.record.id]
+    end
+
+    def retail_payment(payload, proposal)
+      order = ::RetailOrder.find(payload["retail_order_id"])
+      result = Retail::RegisterPayment.call(
+        order: order, user: @user, amount: payload["amount_cents"].to_i, paid_at: payload["paid_on"], payment_method: payload["payment_method"],
+        notes: [payload["notes"], "Registrado con el Asistente HANS"].compact.join(" · "), allow_excess: payload["allow_excess"] == true,
+        request_token: "assistant-#{proposal.idempotency_key}"
+      )
+      raise Failure, result.errors.join(" ") unless result.ok?
+      raise Failure, "No se pudo registrar el cobro." unless result.record.is_a?(RetailOrderPayment)
+
+      ["RetailOrder", order.id]
+    end
+
+    def supplier_payment(payload, proposal)
+      result = Finance::RegisterPayment.call(
+        supplier: Supplier.find(payload["supplier_id"]), user: @user, amount_cents: payload["amount_cents"].to_i, paid_on: Date.iso8601(payload["paid_on"]),
+        payment_method: payload["payment_method"], allocations: payload["allocations"].to_h.transform_keys(&:to_i),
+        reference: payload["reference"], note: [payload["note"], "Registrado con el Asistente HANS"].compact.join(" · "),
+        request_token: "assistant-#{proposal.idempotency_key}"
       )
       raise Failure, result.errors.join(" ") unless result.ok?
 
-      ["RetailOrder", result.record.id]
+      ["OutgoingPayment", result.payment.id]
     end
 
     def expense(payload, proposal)
